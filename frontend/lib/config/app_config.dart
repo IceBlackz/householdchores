@@ -3,7 +3,7 @@ import 'runtime_config.dart';
 
 class AppConfig {
   /// The current app version. Updated automatically by release.ps1.
-  static const String appVersion = '1.1.0';
+  static const String appVersion = '1.2.0';
 
   /// Minimum server MAJOR version this app requires.
   static const int minServerMajorVersion = 1;
@@ -17,7 +17,8 @@ class AppConfig {
     if (kIsWeb) {
       return webBackendUrlFor(Uri.base, configuredUrl: runtimeBackendUrl());
     }
-    return String.fromEnvironment(
+    // Must be const: a non-const lookup always returns the default value.
+    return const String.fromEnvironment(
       'BACKEND_URL',
       defaultValue: 'http://127.0.0.1:9010',
     );

@@ -5,6 +5,9 @@ import '../../models/chore.dart';
 import '../../models/chore_log.dart';
 import '../../services/chore_service.dart';
 import '../../services/pocketbase_service.dart';
+import '../../utils/error_text.dart';
+import '../../utils/labels.dart';
+import '../../widgets/history_photo.dart';
 
 class ChoreHistoryScreen extends StatefulWidget {
   const ChoreHistoryScreen({super.key, required this.chore});
@@ -41,7 +44,7 @@ class _ChoreHistoryScreenState extends State<ChoreHistoryScreen> {
         setState(() => _isLoading = false);
         final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.failedToLoadHistory(e.toString()))),
+          SnackBar(content: Text(l10n.failedToLoadHistory(errorText(l10n, e)))),
         );
       }
     }
@@ -65,7 +68,7 @@ class _ChoreHistoryScreenState extends State<ChoreHistoryScreen> {
               separatorBuilder: (context, index) => const Divider(),
               itemBuilder: (context, index) {
                 final log = _logs[index];
-                final completedOn = _formatDate(log.created);
+                final completedOn = dateTimeLabel(context, log.created);
                 final completedBy = log.completedByName ?? l10n.unknownUser;
 
                 return Padding(
@@ -91,7 +94,9 @@ class _ChoreHistoryScreenState extends State<ChoreHistoryScreen> {
                           ),
                           Text(
                             completedBy,
-                            style: TextStyle(color: Colors.teal.shade700),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                           ),
                         ],
                       ),
@@ -108,17 +113,17 @@ class _ChoreHistoryScreenState extends State<ChoreHistoryScreen> {
                         Row(
                           children: [
                             if (log.photoBeforeFilename != null)
-                              _PhotoThumb(
+                              HistoryPhoto(
                                 url: _photoUrl(log, log.photoBeforeFilename!),
-                                label: 'Before',
+                                label: l10n.before,
                               ),
                             if (log.photoBeforeFilename != null &&
                                 log.photoAfterFilename != null)
                               const SizedBox(width: 8),
                             if (log.photoAfterFilename != null)
-                              _PhotoThumb(
+                              HistoryPhoto(
                                 url: _photoUrl(log, log.photoAfterFilename!),
-                                label: 'After',
+                                label: l10n.after,
                               ),
                           ],
                         ),
@@ -128,59 +133,6 @@ class _ChoreHistoryScreenState extends State<ChoreHistoryScreen> {
                 );
               },
             ),
-    );
-  }
-
-  String _formatDate(DateTime dt) {
-    final d = dt.toLocal();
-    return '${d.day} ${_monthName(d.month)} ${d.year}  ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-  }
-
-  String _monthName(int m) => const [
-    '',
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ][m];
-}
-
-class _PhotoThumb extends StatelessWidget {
-  const _PhotoThumb({required this.url, required this.label});
-
-  final String url;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.network(
-            url,
-            width: 80,
-            height: 80,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
-              width: 80,
-              height: 80,
-              color: Colors.grey.shade200,
-              child: const Icon(Icons.broken_image, color: Colors.grey),
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-      ],
     );
   }
 }

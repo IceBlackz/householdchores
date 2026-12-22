@@ -11,32 +11,13 @@ class ThemeProvider extends ChangeNotifier {
 
   ThemeMode get themeMode => _themeMode;
 
-  bool get followsSystem => _themeMode == ThemeMode.system;
-
-  bool isDarkMode(BuildContext context) {
-    return switch (_themeMode) {
-      ThemeMode.dark => true,
-      ThemeMode.light => false,
-      ThemeMode.system =>
-        MediaQuery.platformBrightnessOf(context) == Brightness.dark,
-    };
-  }
-
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     _themeMode = _modeFromString(prefs.getString(_key));
     notifyListeners();
   }
 
-  Future<void> setDarkMode(bool enabled) async {
-    await _setThemeMode(enabled ? ThemeMode.dark : ThemeMode.light);
-  }
-
-  Future<void> useSystemTheme() async {
-    await _setThemeMode(ThemeMode.system);
-  }
-
-  Future<void> _setThemeMode(ThemeMode mode) async {
+  Future<void> setThemeMode(ThemeMode mode) async {
     if (_themeMode == mode) return;
     _themeMode = mode;
     notifyListeners();

@@ -1,25 +1,44 @@
 import 'package:pocketbase/pocketbase.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Service for interacting with PocketBase servers.
-/// Supports multiple servers by accepting a house URL.
+/// Holds the shared PocketBase client. Each server keeps its own saved login,
+/// so people stay signed in between launches and when switching houses.
 class PocketBaseService {
-  /// Singleton instance.
   PocketBaseService._internal();
   static final PocketBaseService _instance = PocketBaseService._internal();
   factory PocketBaseService() => _instance;
 
-  /// PocketBase client instance.
+  SharedPreferences? _prefs;
+
   late PocketBase client;
 
-  /// Initializes the service with a house URL.
-  /// @param baseUrl The PocketBase server URL (from the active house).
-  void init(String baseUrl) {
-    client = PocketBase(baseUrl);
+  /// Loads the storage used for saved logins. Call once before [init].
+  Future<void> loadStorage() async {
+    _prefs = await SharedPreferences.getInstance();
   }
 
-  /// Re-initializes with a new URL (used when switching houses).
+  void init(String baseUrl) => client = _createClient(baseUrl);
+
+  /// Points the app at another server. Keeps the current client, and with it
+  /// the session, when the URL did not change.
   void setBaseUrl(String baseUrl) {
-    client = PocketBase(baseUrl);
+    if (client.baseURL == baseUrl) return;
+    client = _createClient(baseUrl);
+  }
+
+  PocketBase _createClient(String baseUrl) {
+    final prefs = _prefs;
+    if (prefs == null) return PocketBase(baseUrl);
+
+    final key = 'pb_auth:$baseUrl';
+    return PocketBase(
+      baseUrl,
+      authStore: AsyncAuthStore(
+        initial: prefs.getString(key),
+        save: (data) async => prefs.setString(key, data),
+        clear: () async => prefs.remove(key),
+      ),
+    );
   }
 
   /// Builds the URL for a file stored in PocketBase.

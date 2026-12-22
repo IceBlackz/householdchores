@@ -1,6 +1,7 @@
 import 'package:pocketbase/pocketbase.dart';
 import 'app_user.dart';
 import '../constants/app_constants.dart';
+import '../utils/calendar.dart';
 import 'room.dart';
 
 class Chore {
@@ -44,9 +45,10 @@ class Chore {
 
   bool get hasOneTimeOverride => onetimeOnlyAssignee != null;
   AppUser? get activeAssignee => onetimeOnlyAssignee ?? defaultAssignee;
-  String get activeAssigneeName =>
-      activeAssignee?.displayName ?? AppConstants.unassignedLabel;
   String get activeAssigneeId => activeAssignee?.id ?? '';
+
+  bool isInSeason(String activeSeason) =>
+      season.isEmpty || season == 'All' || season == activeSeason;
 
   int? seasonOverride(String season) {
     int? v;
@@ -79,18 +81,20 @@ class Chore {
     return _addInterval(lastCompleted, intervalMaxDays, intervalUnit);
   }
 
-  static DateTime _addInterval(DateTime base, int value, String unit) {
+  static DateTime _addInterval(DateTime completed, int value, String unit) {
+    // PocketBase timestamps are UTC; due dates follow the local calendar.
+    final base = completed.toLocal();
     switch (unit) {
       case IntervalUnits.weeks:
-        return base.add(Duration(days: value * 7));
+        return addDays(base, value * 7);
       case IntervalUnits.months:
-        return DateTime(base.year, base.month + value, base.day);
+        return addMonths(base, value);
       case IntervalUnits.quarters:
-        return DateTime(base.year, base.month + value * 3, base.day);
+        return addMonths(base, value * 3);
       case IntervalUnits.years:
-        return DateTime(base.year + value, base.month, base.day);
+        return addMonths(base, value * 12);
       default:
-        return base.add(Duration(days: value));
+        return addDays(base, value);
     }
   }
 

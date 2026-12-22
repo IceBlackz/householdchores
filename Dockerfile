@@ -36,18 +36,22 @@ FROM nginx:alpine AS web
 
 COPY --from=web-builder /app/build/web /usr/share/nginx/html
 COPY backend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY backend/nginx.pocketbase_proxy.conf /etc/nginx/pocketbase_proxy.conf
 
 EXPOSE 80
 
 FROM alpine:latest AS pocketbase
 
 ARG PB_VERSION=0.38.0
+# Set by Docker to the target platform, e.g. arm64 on a Raspberry Pi.
+ARG TARGETARCH
 
 RUN apk add --no-cache \
     ca-certificates \
+    tzdata \
     unzip
 
-ADD https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_amd64.zip /tmp/pocketbase.zip
+ADD https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip /tmp/pocketbase.zip
 RUN unzip /tmp/pocketbase.zip -d /pb/ && rm /tmp/pocketbase.zip
 
 WORKDIR /pb
@@ -64,13 +68,14 @@ ENTRYPOINT ["/entrypoint.sh"]
 
 FROM nginx:alpine AS app
 
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates tzdata
 
 COPY --from=pocketbase /pb/pocketbase /pb/pocketbase
 COPY backend/pb_migrations /pb/pb_migrations
 COPY backend/pb_hooks /pb/pb_hooks
 COPY --from=web-builder /app/build/web /usr/share/nginx/html
 COPY backend/nginx.all-in-one.conf /etc/nginx/conf.d/default.conf
+COPY backend/nginx.pocketbase_proxy.conf /etc/nginx/pocketbase_proxy.conf
 COPY backend/all-in-one-entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 

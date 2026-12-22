@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/dashboard_preferences.dart';
 import '../../models/chore.dart';
+import '../../models/due_state.dart';
 import '../../models/room.dart';
 import '../../providers/chore_provider.dart';
 import '../../providers/house_provider.dart';
@@ -13,7 +14,10 @@ import '../../services/dashboard_preferences_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/chore_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/pocketbase_service.dart';
+import '../../services/reminder_planner.dart';
 import '../../services/settings_service.dart';
+import '../../utils/error_text.dart';
 import '../../utils/room_icons.dart';
 import '../admin/app_settings_screen.dart';
 import '../add_chore/add_chore_screen.dart';
@@ -50,31 +54,88 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   _DashboardFilter _workloadFilter = _DashboardFilter.all;
   DashboardPreferences _dashboardPreferences = const DashboardPreferences();
   List<Room> _rooms = [];
   String? _activeRoomId;
   StreamSubscription<String>? _notificationSubscription;
+  late final ChoreProvider _choreProvider;
+  final Set<String> _completing = {};
+  int _syncedDataVersion = -1;
+  bool _leaving = false;
+
+  String get _userId => context.read<AuthService>().currentUserId ?? '';
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final currentUserId = context.read<AuthService>().currentUserId ?? '';
-      final provider = context.read<ChoreProvider>();
-      await _loadDashboardPreferences();
-      await _loadRooms();
-      provider.setSeasonFilter(ChoreProvider.currentSeason());
-      await provider.refresh(currentUserId);
-      await provider.initRealtime(currentUserId);
-      await _syncMobileNotifications();
-      await _completePendingNotificationAction();
-    });
+    _choreProvider = context.read<ChoreProvider>();
+    _choreProvider.addListener(_syncRemindersOnNewData);
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  Future<void> _start() async {
+    unawaited(_loadDashboardPreferences());
+    if (!await _checkSession()) return;
+    // The menu depends on roles, which the refreshed session may have changed.
+    setState(() {});
+
     _notificationSubscription = NotificationService.instance.completeActions
-        .listen((choreId) {
-          _completeChoreFromNotification(choreId);
-        });
+        .listen(_completeChoreFromNotification);
+    unawaited(_loadRooms());
+    await _choreProvider.refresh(_userId);
+    if (!mounted) return;
+    await _completePendingNotificationAction();
+    if (!mounted) return;
+    try {
+      await _choreProvider.initRealtime(_userId);
+    } catch (_) {
+      // Live updates are optional; pull to refresh still works.
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_resume());
+  }
+
+  // The app can stay open for days, so renew the login and the due dates.
+  Future<void> _resume() async {
+    if (!await _checkSession()) return;
+    await _choreProvider.refresh(_userId);
+  }
+
+  /// Returns false, and leaves for the login screen, when the login expired.
+  Future<bool> _checkSession() async {
+    if (_leaving) return false;
+    final valid = await context.read<AuthService>().restoreSession();
+    if (!mounted || _leaving) return false;
+    if (valid) return true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)!.sessionExpired)),
+    );
+    _leave();
+    return false;
+  }
+
+  /// Drops all data of this session and opens the right first screen.
+  void _leave() {
+    if (_leaving) return;
+    _leaving = true;
+    final l10n = AppLocalizations.of(context)!;
+    unawaited(NotificationService.instance.cancelAll(l10n));
+    _choreProvider.reset();
+    final isLoggedIn = context.read<AuthService>().isLoggedIn;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            isLoggedIn ? const DashboardScreen() : const LoginScreen(),
+      ),
+      (_) => false,
+    );
   }
 
   Future<void> _loadRooms() async {
@@ -105,72 +166,78 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void dispose() {
     _notificationSubscription?.cancel();
+    _choreProvider.removeListener(_syncRemindersOnNewData);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  Future<void> _refresh() async {
-    final currentUserId = context.read<AuthService>().currentUserId ?? '';
-    await context.read<ChoreProvider>().refresh(currentUserId);
-    await _syncMobileNotifications();
+  Future<void> _refresh() => _choreProvider.refresh(_userId);
+
+  void _syncRemindersOnNewData() {
+    if (_leaving || _choreProvider.dataVersion == _syncedDataVersion) return;
+    _syncedDataVersion = _choreProvider.dataVersion;
+    unawaited(_syncMobileNotifications());
   }
 
   Future<void> _syncMobileNotifications() async {
-    final auth = context.read<AuthService>();
-    final settingsService = context.read<SettingsService>();
-    final choreProvider = context.read<ChoreProvider>();
-    final currentUserId = auth.currentUserId;
-    if (currentUserId == null || currentUserId.isEmpty) return;
+    if (_userId.isEmpty || !_choreProvider.hasLoaded) return;
+    final l10n = AppLocalizations.of(context)!;
 
     try {
-      final settings = await settingsService.fetchNotificationSettings();
-      if (!mounted) return;
-      await NotificationService.instance.scheduleDueReminders(
-        chores: choreProvider.chores,
-        dueDates: choreProvider.dueDates,
-        maxDueDates: choreProvider.maxDueDates,
-        currentUserId: currentUserId,
+      final settings = await context
+          .read<SettingsService>()
+          .fetchNotificationSettings();
+      if (!mounted || _leaving) return;
+      final reminders =
+          ReminderPlanner(
+            settings: settings,
+            l10n: l10n,
+            currentUserId: _userId,
+          ).plan(
+            chores: _choreProvider.chores,
+            dueDates: _choreProvider.dueDates,
+            maxDueDates: _choreProvider.maxDueDates,
+          );
+      await NotificationService.instance.schedule(
+        reminders,
         settings: settings,
+        l10n: l10n,
       );
-    } catch (_) {
-      // Notification scheduling should never block using the dashboard.
+    } catch (e) {
+      // Reminders should never block using the dashboard.
+      debugPrint('Could not schedule reminders: $e');
     }
   }
 
   Future<void> _completePendingNotificationAction() async {
-    final choreId = NotificationService.instance.takePendingCompleteAction();
-    if (choreId != null) {
-      await _completeChoreFromNotification(choreId);
+    try {
+      await NotificationService.instance.initialize(
+        AppLocalizations.of(context)!,
+      );
+    } catch (e) {
+      debugPrint('Could not initialize notifications: $e');
     }
+    if (!mounted) return;
+    final choreId = NotificationService.instance.takePendingCompleteAction();
+    if (choreId != null) await _completeChoreFromNotification(choreId);
   }
 
   Future<void> _completeChoreFromNotification(String choreId) async {
     if (!mounted) return;
-    final currentUserId = context.read<AuthService>().currentUserId;
-    if (currentUserId == null || currentUserId.isEmpty) return;
+    final chore = _choreProvider.choreById(choreId);
+    if (chore != null) await _quickCompleteChore(chore);
+  }
 
-    try {
-      await context.read<ChoreProvider>().completeChore(choreId, currentUserId);
-      await _syncMobileNotifications();
-      if (!mounted) return;
-      _showCompletionSuccess();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)!.failedToSubmit(e.toString()),
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red.shade700),
+    );
   }
 
   void _logout() {
     context.read<AuthService>().logout();
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
+    _leave();
   }
 
   Future<void> _openDashboardPreferences() async {
@@ -181,40 +248,88 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _quickCompleteChore(Chore chore) async {
-    final currentUserId = context.read<AuthService>().currentUserId;
-    if (currentUserId == null || currentUserId.isEmpty) return;
+    // Ignore a second tap while the first is still being saved.
+    if (_userId.isEmpty || !_completing.add(chore.id)) return;
+    setState(() {});
+    final l10n = AppLocalizations.of(context)!;
 
     try {
-      await context.read<ChoreProvider>().completeChore(
-        chore.id,
-        currentUserId,
-      );
-      await _syncMobileNotifications();
-      if (!mounted) return;
-      _showCompletionSuccess();
+      final logId = await _choreProvider.completeChore(chore.id, _userId);
+      if (mounted) _showCompletionSuccess(chore, logId);
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)!.failedToSubmit(e.toString()),
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showError(l10n.failedToSubmit(errorText(l10n, e)));
+    } finally {
+      _completing.remove(chore.id);
+      if (mounted) setState(() {});
     }
   }
 
-  void _showCompletionSuccess() {
-    final message = _dashboardPreferences.celebrationsEnabled
-        ? 'Nice work. One less chore in the orbit.'
-        : AppLocalizations.of(context)!.taskCompleted;
-    if (_dashboardPreferences.celebrationsEnabled) {
-      HapticFeedback.mediumImpact();
+  void _showCompletionSuccess(Chore chore, String logId) {
+    final l10n = AppLocalizations.of(context)!;
+    final celebrate = _dashboardPreferences.celebrationsEnabled;
+    if (celebrate) HapticFeedback.mediumImpact();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(celebrate ? l10n.celebration1 : l10n.taskCompleted),
+          duration: const Duration(seconds: 6),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.undo,
+            onPressed: () => _undoCompletion(chore, logId),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _undoCompletion(Chore chore, String logId) async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await _choreProvider.undoCompletion(
+        logId,
+        chore,
+        _userId,
+        canEditChore: !context.read<AuthService>().isCurrentUserCleaner,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.completionUndone)));
+    } catch (e) {
+      _showError(errorText(l10n, e));
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.green),
+  }
+
+  Future<void> _openAddChore({Chore? chore}) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => AddChoreScreen(chore: chore)),
     );
+    if (saved == true && mounted) await _refresh();
+  }
+
+  Future<void> _openComplete(Chore chore) async {
+    final logId = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => CompleteChoreScreen(chore: chore)),
+    );
+    if (logId != null && mounted) _showCompletionSuccess(chore, logId);
+  }
+
+  void _openHistory(Chore chore) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ChoreHistoryScreen(chore: chore)),
+    );
+  }
+
+  /// Houses can be switched, edited, or removed here, which changes the server
+  /// or the login this dashboard belongs to.
+  Future<void> _openHouses() async {
+    final client = PocketBaseService().client;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ConfigurationScreen()),
+    );
+    if (mounted && !identical(client, PocketBaseService().client)) _leave();
   }
 
   _DashboardFilter _filterFromPreference(String filter) {
@@ -240,6 +355,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         await Navigator.of(
           context,
         ).push(MaterialPageRoute(builder: (_) => const AppSettingsScreen()));
+        if (mounted) await _syncMobileNotifications();
       case _DashboardMenuAction.dashboardPreferences:
         await _openDashboardPreferences();
       case _DashboardMenuAction.history:
@@ -250,12 +366,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         await Navigator.of(
           context,
         ).push(MaterialPageRoute(builder: (_) => const RoomsScreen()));
+        if (!mounted) return;
         await _loadRooms();
-        await _refresh();
+        if (mounted) await _refresh();
       case _DashboardMenuAction.configureHouses:
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const ConfigurationScreen()));
+        await _openHouses();
       case _DashboardMenuAction.language:
         _showLanguagePicker();
       case _DashboardMenuAction.help:
@@ -274,12 +389,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (houseId == houseProvider.activeHouseId) return;
 
     await houseProvider.switchHouse(houseId);
-    if (!mounted) return;
-
-    context.read<AuthService>().logout();
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
+    if (mounted) _leave();
   }
 
   Future<void> _confirmDelete(Chore chore) async {
@@ -303,31 +413,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
     if (confirmed == true && mounted) {
-      final currentUserId = context.read<AuthService>().currentUserId ?? '';
       try {
-        await context.read<ChoreProvider>().deleteChore(
-          chore.id,
-          currentUserId,
-        );
+        await _choreProvider.deleteChore(chore.id, _userId);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(AppLocalizations.of(context)!.choreDeleted),
-              backgroundColor: Colors.orange,
-            ),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.choreDeleted)));
         }
       } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppLocalizations.of(context)!.failedToDelete(e.toString()),
-              ),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
+        _showError(l10n.failedToDelete(errorText(l10n, e)));
       }
     }
   }
@@ -419,47 +513,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  bool _isDueOrOverdue(Chore chore, ChoreProvider provider) {
-    final dueDate = provider.dueDate(chore.id);
-    if (dueDate == null || dueDate.year < 2000) return true;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final dueDay = DateTime(dueDate.year, dueDate.month, dueDate.day);
-    return !dueDay.isAfter(today);
-  }
-
-  bool _isCritical(Chore chore, ChoreProvider provider) {
-    final maxDate = provider.maxDueDate(chore.id);
-    if (maxDate == null || maxDate.year < 2000) return false;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final maxDay = DateTime(maxDate.year, maxDate.month, maxDate.day);
-    return maxDay.isBefore(today);
-  }
-
-  List<Chore> _filteredChores(
-    List<Chore> chores,
-    ChoreProvider provider,
-    String currentUserId,
-    bool isCleaner,
-  ) {
-    final roomFiltered = _activeRoomId == null
-        ? chores
-        : chores.where((c) => c.room?.id == _activeRoomId).toList();
-
-    switch (_workloadFilter) {
-      case _DashboardFilter.mine:
-        if (isCleaner) return roomFiltered;
-        return roomFiltered
-            .where((c) => c.activeAssigneeId == currentUserId)
-            .toList();
-      case _DashboardFilter.attention:
-        return roomFiltered.where((c) => _isDueOrOverdue(c, provider)).toList();
-      case _DashboardFilter.critical:
-        return roomFiltered.where((c) => _isCritical(c, provider)).toList();
-      case _DashboardFilter.all:
-        return roomFiltered;
-    }
+  bool _matchesFilters(Chore chore, String userId, bool isCleaner) {
+    if (_activeRoomId != null && chore.room?.id != _activeRoomId) return false;
+    final state = _choreProvider.dueState(chore.id);
+    return switch (_workloadFilter) {
+      _DashboardFilter.all => true,
+      _DashboardFilter.mine => isCleaner || chore.activeAssigneeId == userId,
+      _DashboardFilter.attention => state.needsAttention,
+      _DashboardFilter.critical => state == DueState.critical,
+    };
   }
 
   @override
@@ -471,19 +533,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final currentUserId = authService.currentUserId ?? '';
     final isCleaner = authService.isCurrentUserCleaner;
     final chores = provider.chores;
-    final visibleChores = _filteredChores(
-      chores,
-      provider,
-      currentUserId,
-      isCleaner,
-    );
+    final visibleChores = chores
+        .where((c) => _matchesFilters(c, currentUserId, isCleaner))
+        .toList();
+    // Paused chores are never due, so only the general filters include them.
+    final outOfSeason =
+        _workloadFilter == _DashboardFilter.all ||
+            _workloadFilter == _DashboardFilter.mine
+        ? provider.outOfSeasonChores
+              .where((c) => _matchesFilters(c, currentUserId, isCleaner))
+              .toList()
+        : const <Chore>[];
+    final hasChores =
+        chores.isNotEmpty || provider.outOfSeasonChores.isNotEmpty;
     final assignedToMe = chores
         .where((c) => c.activeAssigneeId == currentUserId)
         .length;
     final needsAttention = chores
-        .where((c) => _isDueOrOverdue(c, provider))
+        .where((c) => provider.dueState(c.id).needsAttention)
         .length;
-    final critical = chores.where((c) => _isCritical(c, provider)).length;
+    final critical = chores
+        .where((c) => provider.dueState(c.id) == DueState.critical)
+        .length;
 
     return Scaffold(
       appBar: AppBar(
@@ -492,7 +563,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           // House switcher
           if (!isCleaner)
             PopupMenuButton<String>(
-              tooltip: l10n.activeHouse,
+              tooltip: l10n.switchHouse,
               icon: const Icon(Icons.home_outlined),
               onSelected: (houseId) async {
                 await _switchHouse(houseId);
@@ -518,7 +589,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   .toList(),
             ),
           PopupMenuButton<_DashboardMenuAction>(
-            tooltip: 'App menu',
+            tooltip: l10n.appMenu,
             icon: const Icon(Icons.menu),
             onSelected: _handleMenuAction,
             itemBuilder: (_) => [
@@ -531,28 +602,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
               if (authService.isCurrentUserAdmin)
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _DashboardMenuAction.appSettings,
-                  child: _MenuItem(icon: Icons.tune, label: 'App settings'),
+                  child: _MenuItem(icon: Icons.tune, label: l10n.appSettings),
                 ),
               if (!isCleaner)
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _DashboardMenuAction.dashboardPreferences,
                   child: _MenuItem(
                     icon: Icons.dashboard_customize_outlined,
-                    label: 'Dashboard preferences',
+                    label: l10n.dashboardPreferences,
                   ),
                 ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: _DashboardMenuAction.history,
-                child: _MenuItem(icon: Icons.history, label: 'Task history'),
+                child: _MenuItem(icon: Icons.history, label: l10n.taskHistory),
               ),
               if (!isCleaner)
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _DashboardMenuAction.rooms,
                   child: _MenuItem(
                     icon: Icons.meeting_room_outlined,
-                    label: 'Rooms and focus zones',
+                    label: l10n.roomsTitle,
                   ),
                 ),
               if (!isCleaner)
@@ -578,11 +649,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   label: l10n.dashboardHelpTitle,
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: _DashboardMenuAction.install,
                 child: _MenuItem(
                   icon: Icons.install_mobile,
-                  label: 'Install app',
+                  label: l10n.installApp,
                 ),
               ),
               const PopupMenuDivider(),
@@ -597,28 +668,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
       floatingActionButton: isCleaner
           ? null
           : FloatingActionButton(
-              onPressed: () async {
-                final result = await Navigator.of(context).push<bool>(
-                  MaterialPageRoute(builder: (_) => const AddChoreScreen()),
-                );
-                if (result == true) await _refresh();
-              },
+              onPressed: _openAddChore,
+              tooltip: l10n.addNewChore,
               child: const Icon(Icons.add),
             ),
-      body: provider.isLoading
+      body: !provider.hasLoaded && provider.error == null
           ? const Center(child: CircularProgressIndicator())
-          : provider.error != null
+          : !provider.hasLoaded
           ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    provider.error!,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(onPressed: _refresh, child: Text(l10n.retry)),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off, size: 44),
+                    const SizedBox(height: 12),
+                    Text(
+                      errorText(l10n, provider.error!),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: _refresh, child: Text(l10n.retry)),
+                  ],
+                ),
               ),
             )
           : RefreshIndicator(
@@ -632,46 +704,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       userName: authService.currentUserName,
                     ),
                   ),
-                  if (chores.isEmpty)
+                  if (provider.error != null)
+                    SliverToBoxAdapter(
+                      child: ListTile(
+                        leading: const Icon(Icons.cloud_off),
+                        title: Text(l10n.connectionProblem),
+                        trailing: TextButton(
+                          onPressed: _refresh,
+                          child: Text(l10n.retry),
+                        ),
+                      ),
+                    ),
+                  if (!hasChores)
                     SliverToBoxAdapter(
                       child: isCleaner
                           ? const _CleanerEmptyState()
                           : _EmptyDashboard(
                               isAdmin: authService.isCurrentUserAdmin,
-                              onAddChore: () async {
-                                final result = await Navigator.of(context)
-                                    .push<bool>(
-                                      MaterialPageRoute(
-                                        builder: (_) => const AddChoreScreen(),
-                                      ),
-                                    );
-                                if (result == true) await _refresh();
-                              },
-                              onManageUsers: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const UserManagementScreen(),
-                                ),
+                              onAddChore: _openAddChore,
+                              onManageUsers: () => _handleMenuAction(
+                                _DashboardMenuAction.manageUsers,
                               ),
-                              onConfigureHouse: () =>
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          const ConfigurationScreen(),
-                                    ),
-                                  ),
                             ),
                     )
                   else ...[
                     SliverToBoxAdapter(
-                      child: _DashboardStats(
+                      child: _WorkloadFilterBar(
+                        total: chores.length,
                         assignedToMe: assignedToMe,
                         needsAttention: needsAttention,
                         critical: critical,
-                        total: chores.length,
-                      ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: _WorkloadFilterBar(
                         selected:
                             isCleaner &&
                                 _workloadFilter == _DashboardFilter.mine
@@ -693,66 +755,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           },
                         ),
                       ),
-                    if (visibleChores.isEmpty)
+                    if (visibleChores.isEmpty && outOfSeason.isEmpty)
                       const SliverToBoxAdapter(child: _FilteredEmptyState())
                     else
                       SliverList.builder(
                         itemCount: visibleChores.length,
-                        itemBuilder: (context, index) {
-                          final chore = visibleChores[index];
-                          final due =
-                              provider.dueDate(chore.id) ?? DateTime.now();
-                          final maxDue =
-                              provider.maxDueDate(chore.id) ?? DateTime.now();
-                          return ChoreListTile(
-                            key: ValueKey(chore.id),
-                            chore: chore,
-                            dueDate: due,
-                            maxDueDate: maxDue,
-                            currentUserId: currentUserId,
-                            onTap: () async {
-                              final result = await Navigator.of(context)
-                                  .push<bool>(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          CompleteChoreScreen(chore: chore),
-                                    ),
-                                  );
-                              if (result == true && mounted) {
-                                _showCompletionSuccess();
-                              }
-                            },
-                            onQuickComplete:
-                                _dashboardPreferences.quickCompleteEnabled
-                                ? () => _quickCompleteChore(chore)
-                                : null,
-                            onEdit: isCleaner
-                                ? null
-                                : () async {
-                                    final result = await Navigator.of(context)
-                                        .push<bool>(
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                AddChoreScreen(chore: chore),
-                                          ),
-                                        );
-                                    if (result == true && mounted) {
-                                      await _refresh();
-                                    }
-                                  },
-                            onDelete: isCleaner
-                                ? null
-                                : () => _confirmDelete(chore),
-                            onHistory: isCleaner
-                                ? null
-                                : () => Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          ChoreHistoryScreen(chore: chore),
-                                    ),
-                                  ),
-                          );
-                        },
+                        itemBuilder: (context, index) => _buildTile(
+                          visibleChores[index],
+                          currentUserId,
+                          isCleaner,
+                        ),
+                      ),
+                    if (outOfSeason.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: ExpansionTile(
+                          leading: const Icon(Icons.eco_outlined),
+                          title: Text(
+                            l10n.outOfSeasonTitle(outOfSeason.length),
+                          ),
+                          subtitle: Text(l10n.outOfSeasonBody),
+                          shape: const Border(),
+                          children: [
+                            for (final chore in outOfSeason)
+                              _buildTile(
+                                chore,
+                                currentUserId,
+                                isCleaner,
+                                outOfSeason: true,
+                              ),
+                          ],
+                        ),
                       ),
                     const SliverToBoxAdapter(child: SizedBox(height: 88)),
                   ],
@@ -761,9 +793,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
     );
   }
-}
 
-// ---------------------------------------------------------------------------
+  Widget _buildTile(
+    Chore chore,
+    String userId,
+    bool isCleaner, {
+    bool outOfSeason = false,
+  }) {
+    return ChoreListTile(
+      key: ValueKey(chore.id),
+      chore: chore,
+      dueDate: _choreProvider.dueDate(chore.id),
+      maxDueDate: _choreProvider.maxDueDate(chore.id),
+      currentUserId: userId,
+      outOfSeason: outOfSeason,
+      isCompleting: _completing.contains(chore.id),
+      onTap: () => _openComplete(chore),
+      onQuickComplete:
+          _dashboardPreferences.quickCompleteEnabled && !outOfSeason
+          ? () => _quickCompleteChore(chore)
+          : null,
+      onEdit: isCleaner ? null : () => _openAddChore(chore: chore),
+      onDelete: isCleaner ? null : () => _confirmDelete(chore),
+      onHistory: isCleaner ? null : () => _openHistory(chore),
+    );
+  }
+}
 
 class _MenuItem extends StatelessWidget {
   const _MenuItem({required this.icon, required this.label});
@@ -796,8 +851,8 @@ class _DashboardHeader extends StatelessWidget {
         : l10n.dashboardSubtitle(houseName, userName!);
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      padding: const EdgeInsets.all(18),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [Colors.teal.shade700, Colors.blueGrey.shade700],
@@ -814,7 +869,7 @@ class _DashboardHeader extends StatelessWidget {
               Expanded(
                 child: Text(
                   l10n.dashboardOverview,
-                  style: theme.textTheme.titleLarge?.copyWith(
+                  style: theme.textTheme.titleMedium?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
                   ),
@@ -822,7 +877,7 @@ class _DashboardHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 2),
           Text(
             subtitle,
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -835,137 +890,21 @@ class _DashboardHeader extends StatelessWidget {
   }
 }
 
-class _DashboardStats extends StatelessWidget {
-  const _DashboardStats({
+class _WorkloadFilterBar extends StatelessWidget {
+  const _WorkloadFilterBar({
+    required this.total,
     required this.assignedToMe,
     required this.needsAttention,
     required this.critical,
-    required this.total,
-  });
-
-  final int assignedToMe;
-  final int needsAttention;
-  final int critical;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isNarrow = constraints.maxWidth < 560;
-          return GridView.count(
-            crossAxisCount: isNarrow ? 2 : 4,
-            childAspectRatio: isNarrow ? 2.7 : 2.4,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            children: [
-              _StatTile(
-                icon: Icons.person_pin_circle_outlined,
-                color: Colors.teal,
-                label: l10n.assignedToMe,
-                value: assignedToMe,
-              ),
-              _StatTile(
-                icon: Icons.priority_high,
-                color: Colors.orange,
-                label: l10n.needsAttention,
-                value: needsAttention,
-              ),
-              _StatTile(
-                icon: Icons.warning_amber_rounded,
-                color: Colors.red,
-                label: l10n.critical,
-                value: critical,
-              ),
-              _StatTile(
-                icon: Icons.inventory_2_outlined,
-                color: Colors.indigo,
-                label: l10n.totalChores,
-                value: total,
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.icon,
-    required this.color,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final MaterialColor color;
-  final String label;
-  final int value;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: isDarkTheme
-            ? color.shade900.withValues(alpha: 0.34)
-            : color.shade50,
-        border: Border.all(
-          color: isDarkTheme
-              ? color.shade700.withValues(alpha: 0.5)
-              : color.shade100,
-        ),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: [
-            Icon(icon, color: isDarkTheme ? color.shade200 : color.shade700),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    value.toString(),
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      height: 1,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WorkloadFilterBar extends StatelessWidget {
-  const _WorkloadFilterBar({
     required this.selected,
     required this.showMineFilter,
     required this.onSelected,
   });
 
+  final int total;
+  final int assignedToMe;
+  final int needsAttention;
+  final int critical;
   final _DashboardFilter selected;
   final bool showMineFilter;
   final ValueChanged<_DashboardFilter> onSelected;
@@ -976,24 +915,26 @@ class _WorkloadFilterBar extends StatelessWidget {
     final items = [
       _FilterButtonData(
         filter: _DashboardFilter.all,
-        icon: Icons.list_alt,
+        count: total,
         label: l10n.filterAll,
       ),
       if (showMineFilter)
         _FilterButtonData(
           filter: _DashboardFilter.mine,
-          icon: Icons.person,
+          count: assignedToMe,
           label: l10n.filterMine,
         ),
       _FilterButtonData(
         filter: _DashboardFilter.attention,
-        icon: Icons.flag_outlined,
+        count: needsAttention,
         label: l10n.filterNeedsAttention,
+        color: needsAttention > 0 ? Colors.orange : null,
       ),
       _FilterButtonData(
         filter: _DashboardFilter.critical,
-        icon: Icons.warning_amber_rounded,
+        count: critical,
         label: l10n.filterCritical,
+        color: critical > 0 ? Colors.red : null,
       ),
     ];
 
@@ -1023,13 +964,17 @@ class _WorkloadFilterBar extends StatelessWidget {
 class _FilterButtonData {
   const _FilterButtonData({
     required this.filter,
-    required this.icon,
+    required this.count,
     required this.label,
+    this.color,
   });
 
   final _DashboardFilter filter;
-  final IconData icon;
+  final int count;
   final String label;
+
+  /// Accent for the count, when there is something to act on.
+  final MaterialColor? color;
 }
 
 class _FilterButton extends StatelessWidget {
@@ -1045,14 +990,19 @@ class _FilterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Tooltip(
-      message: data.label,
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final accent = theme.brightness == Brightness.dark
+        ? data.color?.shade300
+        : data.color?.shade900;
+    return Semantics(
+      button: true,
+      selected: selected,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: () => onSelected(data.filter),
         child: Container(
-          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           decoration: BoxDecoration(
             color: selected
                 ? colorScheme.primaryContainer
@@ -1067,8 +1017,14 @@ class _FilterButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(data.icon, size: 17),
-              const SizedBox(height: 1),
+              Text(
+                '${data.count}',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: accent,
+                  fontWeight: FontWeight.bold,
+                  height: 1.1,
+                ),
+              ),
               Text(
                 data.label,
                 maxLines: 1,
@@ -1099,6 +1055,7 @@ class _RoomFilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (rooms.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -1108,8 +1065,9 @@ class _RoomFilterBar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: FilterChip(
+              showCheckmark: false,
               avatar: const Icon(Icons.home_work_outlined, size: 16),
-              label: const Text('All rooms'),
+              label: Text(l10n.allRooms),
               selected: activeRoomId == null,
               onSelected: (_) => onChanged(null),
             ),
@@ -1118,6 +1076,7 @@ class _RoomFilterBar extends StatelessWidget {
             (room) => Padding(
               padding: const EdgeInsets.only(right: 8),
               child: FilterChip(
+                showCheckmark: false,
                 avatar: Icon(iconForRoom(room), size: 16),
                 label: Text(room.name),
                 selected: activeRoomId == room.id,
@@ -1137,13 +1096,11 @@ class _EmptyDashboard extends StatelessWidget {
     required this.isAdmin,
     required this.onAddChore,
     required this.onManageUsers,
-    required this.onConfigureHouse,
   });
 
   final bool isAdmin;
   final VoidCallback onAddChore;
   final VoidCallback onManageUsers;
-  final VoidCallback onConfigureHouse;
 
   @override
   Widget build(BuildContext context) {
@@ -1189,11 +1146,6 @@ class _EmptyDashboard extends StatelessWidget {
                       icon: const Icon(Icons.group_add),
                       label: Text(l10n.manageUsers),
                     ),
-                  OutlinedButton.icon(
-                    onPressed: onConfigureHouse,
-                    icon: const Icon(Icons.settings),
-                    label: Text(l10n.configureHouse),
-                  ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -1316,6 +1268,7 @@ class _CleanerEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 42, 24, 24),
       child: Column(
@@ -1327,14 +1280,14 @@ class _CleanerEmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'No cleaner tasks yet',
+            l10n.noCleanerTasksTitle,
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           Text(
-            'A household admin can add chores to this list by enabling the cleaner switch on a task.',
+            l10n.noCleanerTasksBody,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium,
           ),

@@ -73,6 +73,7 @@ Important:
 - `backend/pb_data/` is persistent application data. Never delete it unless the user explicitly asks.
 - `backend/pb_migrations/` and `backend/pb_hooks/` are mounted into the PocketBase container.
 - `.dockerignore` must exclude Flutter generated folders such as `frontend/.dart_tool/` and build output.
+- `backend/nginx.pocketbase_proxy.conf` holds the proxy settings shared by both nginx variants. Keep `^~` on `/api/` and `/_/`; without it, extension rules hijack photo URLs.
 - `backend/nginx.conf` serves Flutter web, `/install.html`, `/config.js`, and APK files from `/downloads/`.
 
 ## Backend Startup
@@ -127,6 +128,12 @@ Important fields:
 - `photo_after`
 - `notes`
 
+Rules: people can delete their own logs (used for Undo), admins can delete any. Cleaners can only create logs as themselves. The `chore_logs.pb.js` hook clears `onetimeonly_assignee` after a completion.
+
+### `chore_latest_logs`
+
+View with the newest log per chore. The dashboard reads this instead of the full history. The app falls back to `chore_logs` when the view does not exist (servers before 1.2).
+
 ### `users`
 
 PocketBase auth collection with app-specific fields:
@@ -134,6 +141,8 @@ PocketBase auth collection with app-specific fields:
 - `name`
 - `is_admin`
 - `is_cleaner`: limited role for cleaner users
+
+Users can edit their own record, but the update rule blocks changes to `is_admin` and `is_cleaner`. `manageRule` lets admins see and change other users' email and password.
 
 Cleaner users:
 
@@ -178,13 +187,14 @@ Important behavior:
 
 - Local notifications are supported only on Android, iOS, and macOS.
 - Web returns early and does not try to initialize local notifications.
-- Notifications are scheduled after dashboard chore sync.
-- `matchDateTimeComponents: DateTimeComponents.time` repeats reminders daily at the configured time.
-- Quiet hours can move the reminder time outside the quiet window.
-- Escalation days can make overdue chores count as critical.
-- The action ID `complete` opens the app and completes the chore for the signed-in user.
+- `ReminderPlanner` (plain Dart, tested) decides what to schedule; `NotificationService` only talks to the plugin.
+- Late and never-completed chores get one daily repeating reminder. Upcoming chores get one-shot reminders for the due day and the two days after.
+- The plugin ignores the date when `matchDateTimeComponents` is set, so a repeating reminder cannot start in the future.
+- The receivers in `AndroidManifest.xml` are required. Without them Android accepts schedules but never shows them.
+- The notification icon is referenced by name, so `res/raw/keep.xml` protects it from resource shrinking. Test notifications with a release build.
+- The action ID `complete` opens the app and completes the chore for the signed-in user. A cold start delivers it through the launch details.
 
-Server push is not implemented yet. The settings model has `serverPushEnabled`, but true push still needs FCM/APNs credentials, device-token registration, and a backend sender.
+True server push is not implemented. It needs FCM/APNs credentials, device-token registration, and a backend sender.
 
 ## Install, PWA, and APK Distribution
 
@@ -254,7 +264,7 @@ HA_ACTION_TOKEN_TTL_SECONDS
 
 ### PocketBaseService
 
-Singleton PocketBase client. Other services should use `PocketBaseService().client`.
+Singleton PocketBase client. Other services should use `PocketBaseService().client`. Logins are saved per server URL in shared preferences. `setBaseUrl` replaces the client only when the URL changes; the dashboard uses that to detect a house switch.
 
 ### AuthService
 
@@ -266,7 +276,7 @@ Tracks configured houses and active house. Web backend URL comes from `frontend/
 
 ### ChoreProvider
 
-Fetches chores, latest logs, due dates, and max due dates. Exposes `dueDates` and `maxDueDates` maps for notification scheduling.
+Fetches chores, latest completions, and due dates. A chore that was never completed has no due date (null). `dueStateFor` in `models/due_state.dart` is the only place that classifies chores. Refreshes are combined and keep the list on screen. Call `reset()` when signing out or switching houses.
 
 ### ChoreService
 
@@ -330,6 +340,12 @@ APK files are ignored by git.
 
 ## Common Gotchas
 
+- PocketBase hooks: `record.get()` on a JSON field returns raw bytes. Use `JSON.parse(record.getString(...))`.
+- `String.fromEnvironment` only works as `const`.
+- PocketBase timestamps are UTC. Use `utils/calendar.dart` for day calculations.
+- PocketBase filters have a length limit, so do not build one condition per record.
+- Migrations run automatically when a container starts, also in the local Docker setup.
+- User-facing text belongs in the ARB files, in all three languages.
 - Do not revert unrelated dirty work. The repo may already contain user changes.
 - Do not delete `backend/pb_data/`.
 - Do not use `git reset --hard` unless the user explicitly requests it.

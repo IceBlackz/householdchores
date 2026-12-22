@@ -9,9 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Household Chores';
-
-  @override
   String get login => 'Login';
 
   @override
@@ -92,16 +89,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noneUseDefault => 'None (Use Default)';
 
   @override
-  String get desiredInterval => 'Desired Interval';
+  String get desiredInterval => 'Repeat every';
 
   @override
   String get unitLabel => 'Unit';
 
   @override
-  String get maxDeadline => 'Max Deadline';
-
-  @override
-  String get required => 'Required';
+  String get maxDeadline => 'Deadline';
 
   @override
   String get season => 'Season';
@@ -124,11 +118,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get winter => 'Winter';
-
-  @override
-  String seasonFieldLabel(String season, String unit) {
-    return '$season ($unit)';
-  }
 
   @override
   String get seasonFieldHint => '0 = use default';
@@ -187,9 +176,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskCompleted => 'Awesome! Task completed.';
 
   @override
-  String get noChoresRelax => 'No chores here! Time to relax?';
-
-  @override
   String get retry => 'Retry';
 
   @override
@@ -240,7 +226,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String overdue(int days) {
-    return 'Overdue ($days days)';
+    return '${days}d overdue';
   }
 
   @override
@@ -248,7 +234,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dueInDays(int days) {
-    return 'Due in $days d';
+    return 'In ${days}d';
   }
 
   @override
@@ -282,22 +268,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverUrl => 'Server URL';
 
   @override
-  String get homeAssistantWebhook => 'Home Assistant Webhook';
-
-  @override
-  String get testConnection => 'Test Connection';
-
-  @override
-  String get connectionValid => 'Connection valid!';
-
-  @override
   String get activeHouse => 'Active House';
-
-  @override
-  String get noActiveHouse => 'No active house';
-
-  @override
-  String get addNewHouse => 'Add New House';
 
   @override
   String get houseAdded => 'House added!';
@@ -336,53 +307,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterServerUrlHint => 'e.g. http://127.0.0.1:9010';
 
   @override
-  String get enterHaWebhookUrlHint => 'Optional Home Assistant webhook URL';
-
-  @override
   String get invalidUrlError => 'Please enter a valid URL';
 
   @override
   String get requiredField => 'This field is required';
 
   @override
-  String get haSettingsDescription =>
-      'Configure Home Assistant webhook URLs for each house. This is optional and only needed if you want to receive chore notifications in Home Assistant.';
-
-  @override
-  String get activeHouseHaWebhook => 'Active House Webhook';
-
-  @override
-  String get haWebhookDescription =>
-      'Webhook URL for Home Assistant notifications';
-
-  @override
-  String get haWebhookNote =>
-      'Note: Webhook URLs are stored locally and not synced across devices.';
-
-  @override
-  String get seasonFilter => 'Season Filter';
-
-  @override
-  String get allSeasons => 'All Seasons';
-
-  @override
-  String get seasonFilterAll => 'All';
-
-  @override
-  String get seasonFilterSpring => 'Spring';
-
-  @override
-  String get seasonFilterSummer => 'Summer';
-
-  @override
-  String get seasonFilterAutumn => 'Autumn';
-
-  @override
-  String get seasonFilterWinter => 'Winter';
-
-  @override
   String pastDeadline(int days) {
-    return '!! ${days}d past max';
+    return '${days}d past deadline';
   }
 
   @override
@@ -503,9 +435,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get critical => 'Critical';
 
   @override
-  String get totalChores => 'Total chores';
-
-  @override
   String get filterAll => 'All';
 
   @override
@@ -526,9 +455,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addFirstChore => 'Add first chore';
-
-  @override
-  String get configureHouse => 'Configure house';
 
   @override
   String get gettingStartedAddChoreTitle => 'Create practical chores';
@@ -570,4 +496,640 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get completedBy => 'Completed by';
+
+  @override
+  String get complete => 'Complete';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get completionUndone => 'Completion undone.';
+
+  @override
+  String get unassigned => 'Unassigned';
+
+  @override
+  String get noPermission => 'You do not have permission to do this.';
+
+  @override
+  String get photoTooLarge => 'The photo is too large for the server.';
+
+  @override
+  String get sessionExpired => 'Your session has expired. Please log in again.';
+
+  @override
+  String get connectionProblem =>
+      'Could not refresh. Showing the last known list.';
+
+  @override
+  String get quickComplete => 'Quick complete';
+
+  @override
+  String get taskActions => 'Chore actions';
+
+  @override
+  String get cleaner => 'Cleaner';
+
+  @override
+  String get cleanerSubtitle =>
+      'Can only view and complete chores marked for cleaners';
+
+  @override
+  String get allSeasonsOption => 'All year';
+
+  @override
+  String outOfSeasonTitle(int count) {
+    return 'Out of season ($count)';
+  }
+
+  @override
+  String get outOfSeasonBody => 'These chores return when their season starts.';
+
+  @override
+  String get outOfSeasonHint =>
+      'This chore is paused until the chosen season starts. You can find it at the bottom of the dashboard.';
+
+  @override
+  String get appMenu => 'App menu';
+
+  @override
+  String get appSettings => 'App settings';
+
+  @override
+  String get dashboardPreferences => 'Dashboard preferences';
+
+  @override
+  String get taskHistory => 'Chore history';
+
+  @override
+  String get roomsTitle => 'Rooms and focus zones';
+
+  @override
+  String get installApp => 'Install app';
+
+  @override
+  String get allRooms => 'All rooms';
+
+  @override
+  String get noCleanerTasksTitle => 'No cleaner chores yet';
+
+  @override
+  String get noCleanerTasksBody =>
+      'A household member can add chores to this list by switching on the cleaner option for a chore.';
+
+  @override
+  String get celebration1 => 'Nice work. One chore less!';
+
+  @override
+  String get templateTitle => 'Start from a template';
+
+  @override
+  String get templateLabel => 'Common chores';
+
+  @override
+  String get showInCleanerList => 'Show in cleaner list';
+
+  @override
+  String get showInCleanerListBody =>
+      'Cleaner users can view and complete this chore.';
+
+  @override
+  String get noRoomsYet =>
+      'No rooms yet. You can add rooms from the app menu later.';
+
+  @override
+  String get assignToRooms => 'Assign to rooms';
+
+  @override
+  String get assignToRoomsEdit =>
+      'Selecting multiple rooms updates this chore and creates independent copies for the extra rooms.';
+
+  @override
+  String get assignToRoomsNew =>
+      'Selecting multiple rooms creates an independent chore for each room.';
+
+  @override
+  String get noRoom => 'No room';
+
+  @override
+  String get invalidNumber => 'Enter 1 or more';
+
+  @override
+  String get deadlineBeforeInterval => 'Must be at least the interval';
+
+  @override
+  String get takePhoto => 'Take photo';
+
+  @override
+  String get chooseFromGallery => 'Choose from gallery';
+
+  @override
+  String get before => 'Before';
+
+  @override
+  String get after => 'After';
+
+  @override
+  String get noCompletedTasks => 'No completed chores yet.';
+
+  @override
+  String get deletedTask => 'Deleted chore';
+
+  @override
+  String completedByLine(String date, String name) {
+    return '$date by $name';
+  }
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get connectTitle => 'Connect to your household server';
+
+  @override
+  String get connectBody =>
+      'Enter the address of your server once. Ask the person who set it up if you are not sure.';
+
+  @override
+  String get connectButton => 'Set server address';
+
+  @override
+  String get switchHouse => 'Switch house';
+
+  @override
+  String get addHouse => 'Add house';
+
+  @override
+  String get editHouse => 'Edit house';
+
+  @override
+  String get housesHint => 'Tap a house to make it active.';
+
+  @override
+  String get saveAnyway => 'Save anyway';
+
+  @override
+  String get serverNotVerifiedTitle => 'Server not found';
+
+  @override
+  String get serverNotVerified =>
+      'No Household Chores server answered at this address. Check the address and port, and that this device is on the same network.';
+
+  @override
+  String get settingsSaved => 'Settings saved.';
+
+  @override
+  String get mobileReminders => 'Mobile reminders';
+
+  @override
+  String get mobileRemindersBody =>
+      'Reminders are planned on each phone, up to 30 days ahead. Opening the app keeps them up to date.';
+
+  @override
+  String get enableMobileNotifications => 'Enable mobile notifications';
+
+  @override
+  String get onlyNotifyAssigned => 'Only notify the assigned person';
+
+  @override
+  String get dailyReminderTime => 'Daily reminder time';
+
+  @override
+  String get showCompleteAction => 'Show Complete button';
+
+  @override
+  String get showCompleteActionBody =>
+      'Complete a chore straight from its notification.';
+
+  @override
+  String get reminderTriggers => 'What should trigger reminders';
+
+  @override
+  String get triggerOverdue => 'Overdue or never completed';
+
+  @override
+  String get triggerCritical => 'Past hard deadline';
+
+  @override
+  String get escalationAndQuiet => 'Urgency and quiet hours';
+
+  @override
+  String get quietHours => 'Quiet hours';
+
+  @override
+  String get quietFrom => 'From';
+
+  @override
+  String get quietUntil => 'Until';
+
+  @override
+  String get escalateAfter => 'Mark as urgent after days overdue';
+
+  @override
+  String get haDigestBody =>
+      'Sends a daily list of due chores to a Home Assistant webhook.';
+
+  @override
+  String get enableHaDigest => 'Enable daily due digest';
+
+  @override
+  String get haWebhookUrl => 'Home Assistant webhook URL';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get themeSystem => 'Device';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get fasterCheckins => 'Faster check-ins';
+
+  @override
+  String get showQuickComplete => 'Show quick-complete buttons';
+
+  @override
+  String get showQuickCompleteBody =>
+      'Adds a check button to each chore to complete it as yourself in one tap.';
+
+  @override
+  String get microCelebrations => 'Micro-celebrations';
+
+  @override
+  String get microCelebrationsBody =>
+      'A warmer message and a short vibration after completing a chore.';
+
+  @override
+  String get defaultFocus => 'Default filter';
+
+  @override
+  String get defaultFocusBody =>
+      'Choose the dashboard filter you want to start on.';
+
+  @override
+  String get addRoom => 'Add room';
+
+  @override
+  String get editRoom => 'Edit room';
+
+  @override
+  String get roomName => 'Room name';
+
+  @override
+  String get roomNameHint => 'Kitchen, Toilet, Bedroom...';
+
+  @override
+  String get roomPicture => 'Room icon';
+
+  @override
+  String get duplicateRoom => 'Duplicate room';
+
+  @override
+  String get duplicateRoomTitle => 'Duplicate room and chores';
+
+  @override
+  String get newRoomName => 'New room name';
+
+  @override
+  String roomCopyName(String name) {
+    return '$name copy';
+  }
+
+  @override
+  String get duplicate => 'Duplicate';
+
+  @override
+  String get deleteRoomTitle => 'Delete room?';
+
+  @override
+  String deleteRoomBody(String name) {
+    return 'Delete $name? Its chores will stay, but no longer belong to a room.';
+  }
+
+  @override
+  String get suggestedChores => 'Suggested chores';
+
+  @override
+  String suggestedChoresFor(String name) {
+    return 'Suggested chores for $name';
+  }
+
+  @override
+  String get addSelected => 'Add selected';
+
+  @override
+  String suggestionsAdded(int count) {
+    return '$count chores added.';
+  }
+
+  @override
+  String get addChoreHere => 'Add chore here';
+
+  @override
+  String roomChoreCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chores',
+      one: '1 chore',
+      zero: 'No chores',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get createFirstRoom => 'Create your first room';
+
+  @override
+  String get createFirstRoomBody =>
+      'Rooms let you focus on one zone at a time and suggest sensible chores.';
+
+  @override
+  String get reminderChannelName => 'Due chores';
+
+  @override
+  String get reminderChannelDescription =>
+      'Reminders for chores that need attention.';
+
+  @override
+  String reminderDueToday(String title) {
+    return 'Due today: $title';
+  }
+
+  @override
+  String reminderOverdue(String title) {
+    return 'Overdue: $title';
+  }
+
+  @override
+  String reminderUrgent(String title) {
+    return 'Urgent: $title';
+  }
+
+  @override
+  String reminderCritical(String title) {
+    return 'Past deadline: $title';
+  }
+
+  @override
+  String reminderNeverCompleted(String title) {
+    return 'Not done yet: $title';
+  }
+
+  @override
+  String reminderAssignee(String name) {
+    return 'Assigned to: $name';
+  }
+
+  @override
+  String get installHeadline => 'Put Household Chores on your home screen';
+
+  @override
+  String get installIntro =>
+      'Install the web app from your browser, or download the Android app from your own server.';
+
+  @override
+  String get installOpenPage => 'Open install page';
+
+  @override
+  String get installDownloadApk => 'Download APK';
+
+  @override
+  String get installWebTitle => 'Web app';
+
+  @override
+  String get installWebBody =>
+      'Open this page in your browser and tap Install, or choose Add to Home Screen in the browser menu.';
+
+  @override
+  String get installApkTitle => 'Android app';
+
+  @override
+  String get installApkBody =>
+      'Needed for reminders on Android. Your phone may ask you to allow installs from the browser.';
+
+  @override
+  String get installIosTitle => 'iPhone and iPad';
+
+  @override
+  String get installIosBody =>
+      'Open the install page in Safari, tap Share, then Add to Home Screen.';
+
+  @override
+  String get installHttpsTitle => 'HTTPS recommended';
+
+  @override
+  String get installHttpsBody =>
+      'Browsers only offer a real install button over HTTPS.';
+
+  @override
+  String get libraryFloor => 'Clean the floor';
+
+  @override
+  String get libraryFloorBody => 'Vacuum, sweep, or mop as needed.';
+
+  @override
+  String get libraryWindows => 'Clean windows';
+
+  @override
+  String get libraryWindowsBody => 'Clean glass, sill, and fingerprints.';
+
+  @override
+  String get libraryDust => 'Dust surfaces';
+
+  @override
+  String get libraryDustBody => 'Shelves, lamps, ledges, and other surfaces.';
+
+  @override
+  String get libraryTrash => 'Empty bin';
+
+  @override
+  String get libraryTrashBody => 'Empty the bin and replace the liner.';
+
+  @override
+  String get libraryTidy => 'Tidy up';
+
+  @override
+  String get libraryTidyBody => 'Put things back where they belong.';
+
+  @override
+  String get libraryToilet => 'Clean toilet';
+
+  @override
+  String get libraryToiletBody => 'Bowl, seat, outside, and nearby floor.';
+
+  @override
+  String get librarySinkMirror => 'Clean sink and mirror';
+
+  @override
+  String get librarySinkMirrorBody =>
+      'Sink, tap, mirror, and toothpaste spots.';
+
+  @override
+  String get libraryCounters => 'Wipe counters and stovetop';
+
+  @override
+  String get libraryCountersBody => 'Clear crumbs and clean spills.';
+
+  @override
+  String get libraryFridge => 'Clean the fridge';
+
+  @override
+  String get libraryFridgeBody => 'Remove old food and wipe spills.';
+
+  @override
+  String get libraryBedding => 'Change bedding';
+
+  @override
+  String get libraryBeddingBody => 'Sheets and pillowcases.';
+
+  @override
+  String get libraryKitchenReset => 'Tidy the kitchen';
+
+  @override
+  String get libraryKitchenResetBody =>
+      'Clear counters, load dishes, wipe sink and stovetop.';
+
+  @override
+  String get libraryBathroom => 'Clean bathroom';
+
+  @override
+  String get libraryBathroomBody =>
+      'Toilet, sink, mirror, and high-touch surfaces.';
+
+  @override
+  String get libraryLaundry => 'Do the laundry';
+
+  @override
+  String get libraryLaundryBody => 'Wash, dry, fold, and put away.';
+
+  @override
+  String get libraryBins => 'Take out bins and recycling';
+
+  @override
+  String get libraryBinsBody => 'Empty indoor bins and put containers outside.';
+
+  @override
+  String get libraryGuests => 'Prepare for guests';
+
+  @override
+  String get libraryGuestsBody => 'Tidy entry, bathroom, kitchen, and clutter.';
+
+  @override
+  String get roomKindRoom => 'Room';
+
+  @override
+  String get roomKindKitchen => 'Kitchen';
+
+  @override
+  String get roomKindBathroom => 'Bathroom';
+
+  @override
+  String get roomKindToilet => 'Toilet';
+
+  @override
+  String get roomKindBedroom => 'Bedroom';
+
+  @override
+  String get roomKindDressing => 'Dressing room';
+
+  @override
+  String get roomKindLiving => 'Living room';
+
+  @override
+  String get roomKindDining => 'Dining room';
+
+  @override
+  String get roomKindHallway => 'Hallway';
+
+  @override
+  String get roomKindGarden => 'Garden';
+
+  @override
+  String get roomKindLaundry => 'Laundry';
+
+  @override
+  String get roomKindUtility => 'Utility room';
+
+  @override
+  String get roomKindPantry => 'Pantry';
+
+  @override
+  String get roomKindGarage => 'Garage';
+
+  @override
+  String get roomKindOffice => 'Office';
+
+  @override
+  String get roomKindAttic => 'Attic';
+
+  @override
+  String get roomKindBasement => 'Basement';
+
+  @override
+  String get roomKindStorage => 'Storage';
+
+  @override
+  String everyDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count days',
+      one: 'Every day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String everyWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count weeks',
+      one: 'Every week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String everyMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count months',
+      one: 'Every month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String everyQuarters(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count quarters',
+      one: 'Every quarter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String everyYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count years',
+      one: 'Every year',
+    );
+    return '$_temp0';
+  }
 }

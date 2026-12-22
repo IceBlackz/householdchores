@@ -13,7 +13,6 @@ class NotificationSettings {
     this.escalationDays = 2,
     this.homeAssistantDueRemindersEnabled = false,
     this.homeAssistantWebhookUrl = '',
-    this.serverPushEnabled = false,
   });
 
   static const settingsKey = 'notification_settings';
@@ -31,7 +30,6 @@ class NotificationSettings {
   final int escalationDays;
   final bool homeAssistantDueRemindersEnabled;
   final String homeAssistantWebhookUrl;
-  final bool serverPushEnabled;
 
   NotificationSettings copyWith({
     bool? mobileNotificationsEnabled,
@@ -47,7 +45,6 @@ class NotificationSettings {
     int? escalationDays,
     bool? homeAssistantDueRemindersEnabled,
     String? homeAssistantWebhookUrl,
-    bool? serverPushEnabled,
   }) {
     return NotificationSettings(
       mobileNotificationsEnabled:
@@ -67,7 +64,6 @@ class NotificationSettings {
           this.homeAssistantDueRemindersEnabled,
       homeAssistantWebhookUrl:
           homeAssistantWebhookUrl ?? this.homeAssistantWebhookUrl,
-      serverPushEnabled: serverPushEnabled ?? this.serverPushEnabled,
     );
   }
 
@@ -88,7 +84,6 @@ class NotificationSettings {
       homeAssistantDueRemindersEnabled:
           map['homeAssistantDueRemindersEnabled'] as bool? ?? false,
       homeAssistantWebhookUrl: map['homeAssistantWebhookUrl'] as String? ?? '',
-      serverPushEnabled: map['serverPushEnabled'] as bool? ?? false,
     );
   }
 
@@ -107,7 +102,6 @@ class NotificationSettings {
       'escalationDays': escalationDays,
       'homeAssistantDueRemindersEnabled': homeAssistantDueRemindersEnabled,
       'homeAssistantWebhookUrl': homeAssistantWebhookUrl,
-      'serverPushEnabled': serverPushEnabled,
     };
   }
 }

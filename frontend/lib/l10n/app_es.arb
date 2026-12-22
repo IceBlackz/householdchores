@@ -1,6 +1,5 @@
-﻿{
+{
   "@@locale": "es",
-  "appTitle": "Tareas del Hogar",
   "login": "Iniciar Sesión",
   "logout": "Cerrar Sesión",
   "email": "Correo Electrónico",
@@ -8,7 +7,9 @@
   "welcomeBack": "¡Bienvenido de vuelta, {name}!",
   "@welcomeBack": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "incorrectCredentials": "Correo o contraseña incorrectos. Inténtalo de nuevo.",
@@ -16,7 +17,9 @@
   "loginFailed": "Error al iniciar sesión: {error}",
   "@loginFailed": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "householdLogin": "Inicio de Sesión del Hogar",
@@ -30,7 +33,9 @@
   "failedToSave": "Error al guardar: {error}",
   "@failedToSave": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "choreTitle": "Nombre de la Tarea (ej. Limpiar el baño)",
@@ -40,10 +45,9 @@
   "unassignedAnyone": "Sin asignar (Cualquiera)",
   "oneTimeOverride": "Sustitución Puntual (Solo este ciclo)",
   "noneUseDefault": "Ninguno (Usar defecto)",
-  "desiredInterval": "Intervalo Deseado",
+  "desiredInterval": "Repetir cada",
   "unitLabel": "Unidad",
-  "maxDeadline": "Plazo Máximo",
-  "required": "Obligatorio",
+  "maxDeadline": "Límite",
   "season": "Temporada",
   "seasonOverrides": "Intervalos por Temporada",
   "seasonOverridesSubtitle": "Anular intervalo por temporada (0 = usar defecto)",
@@ -51,13 +55,6 @@
   "summer": "Verano",
   "autumn": "Otoño",
   "winter": "Invierno",
-  "seasonFieldLabel": "{season} ({unit})",
-  "@seasonFieldLabel": {
-    "placeholders": {
-      "season": { "type": "String" },
-      "unit": { "type": "String" }
-    }
-  },
   "seasonFieldHint": "0 = usar defecto",
   "intervalDays": "Días",
   "intervalWeeks": "Semanas",
@@ -67,7 +64,9 @@
   "completeChore": "Completar: {title}",
   "@completeChore": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "markingTaskAsDone": "¡Marcando esta tarea como completada! Añade pruebas si quieres.",
@@ -81,17 +80,20 @@
   "failedToSubmit": "Error al enviar: {error}",
   "@failedToSubmit": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "taskCompleted": "¡Genial! Tarea completada.",
-  "noChoresRelax": "¡No hay tareas aquí! ¿Hora de descansar?",
   "retry": "Reintentar",
   "deleteChore": "Eliminar Tarea",
   "deleteConfirm": "¿Eliminar \"{title}\"? No se puede deshacer.",
   "@deleteConfirm": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "cancel": "Cancelar",
@@ -100,41 +102,53 @@
   "failedToDelete": "Error al eliminar: {error}",
   "@failedToDelete": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "history": "Historial: {title}",
   "@history": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "noHistoryYet": "Aún no hay completaciones registradas.",
   "failedToLoadHistory": "Error al cargar historial: {error}",
   "@failedToLoadHistory": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "unknownUser": "Desconocido",
   "covering": "{name} (Sustituyendo)",
   "@covering": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "neverCompleted": "Nunca completada",
-  "overdue": "Atrasada ({days} días)",
+  "overdue": "{days} d de retraso",
   "@overdue": {
     "placeholders": {
-      "days": { "type": "int" }
+      "days": {
+        "type": "int"
+      }
     }
   },
-  "dueToday": "Vence hoy",
-  "dueInDays": "Vence en {days} d",
+  "dueToday": "Hoy",
+  "dueInDays": "En {days} d",
   "@dueInDays": {
     "placeholders": {
-      "days": { "type": "int" }
+      "days": {
+        "type": "int"
+      }
     }
   },
   "viewHistory": "Ver historial",
@@ -147,12 +161,7 @@
   "houseConfiguration": "Configuración del Hogar",
   "houseName": "Nombre del Hogar",
   "serverUrl": "URL del Servidor",
-  "homeAssistantWebhook": "Webhook de Home Assistant",
-  "testConnection": "Probar Conexión",
-  "connectionValid": "¡Conexión válida!",
   "activeHouse": "Hogar Activo",
-  "noActiveHouse": "No hay hogar activo",
-  "addNewHouse": "Añadir Nuevo Hogar",
   "houseAdded": "¡Hogar añadido!",
   "houseUpdated": "¡Hogar actualizado!",
   "houseDeleted": "Hogar eliminado.",
@@ -163,24 +172,14 @@
   "edit": "Editar",
   "enterHouseNameHint": "ej. Casa, Oficina, Abuela",
   "enterServerUrlHint": "ej. http://127.0.0.1:9010",
-  "enterHaWebhookUrlHint": "URL opcional del webhook de Home Assistant",
   "invalidUrlError": "Por favor introduce una URL válida",
   "requiredField": "Este campo es obligatorio",
-  "haSettingsDescription": "Configura las URLs de webhook de Home Assistant para cada hogar. Esto es opcional y solo se necesita si quieres recibir notificaciones de tareas en Home Assistant.",
-  "activeHouseHaWebhook": "Webhook del Hogar Activo",
-  "haWebhookDescription": "URL del webhook para notificaciones de Home Assistant",
-  "haWebhookNote": "Nota: Las URLs de webhook se almacenan localmente y no se sincronizan entre dispositivos.",
-  "seasonFilter": "Filtro por Temporada",
-  "allSeasons": "Todas las Temporadas",
-  "seasonFilterAll": "Todas",
-  "seasonFilterSpring": "Primavera",
-  "seasonFilterSummer": "Verano",
-  "seasonFilterAutumn": "Otoño",
-  "seasonFilterWinter": "Invierno",
-  "pastDeadline": "!! {days}d pasado max",
+  "pastDeadline": "{days} d fuera de plazo",
   "@pastDeadline": {
     "placeholders": {
-      "days": { "type": "int" }
+      "days": {
+        "type": "int"
+      }
     }
   },
   "appVersionLabel": "App v",
@@ -192,16 +191,24 @@
   "appTooOldDetail": "Tu app (v{appVersion}) es demasiado antigua para este servidor (v{serverVersion}). Por favor actualiza la app.",
   "@appTooOldDetail": {
     "placeholders": {
-      "appVersion": { "type": "String" },
-      "serverVersion": { "type": "String" }
+      "appVersion": {
+        "type": "String"
+      },
+      "serverVersion": {
+        "type": "String"
+      }
     }
   },
   "serverTooOld": "El servidor necesita actualizarse",
   "serverTooOldDetail": "Tu servidor (v{serverVersion}) es demasiado antiguo para esta app (v{appVersion}). Por favor actualiza el servidor.",
   "@serverTooOldDetail": {
     "placeholders": {
-      "serverVersion": { "type": "String" },
-      "appVersion": { "type": "String" }
+      "serverVersion": {
+        "type": "String"
+      },
+      "appVersion": {
+        "type": "String"
+      }
     }
   },
   "save": "Guardar",
@@ -211,7 +218,11 @@
   "deleteUser": "Eliminar Usuario",
   "deleteUserConfirm": "Eliminar a {name}? No se puede deshacer.",
   "@deleteUserConfirm": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "userDeleted": "Usuario eliminado.",
   "userAdded": "Usuario anadido!",
@@ -231,20 +242,25 @@
   "dashboardSubtitle": "{houseName} esta activo. Sesion iniciada como {userName}.",
   "@dashboardSubtitle": {
     "placeholders": {
-      "houseName": { "type": "String" },
-      "userName": { "type": "String" }
+      "houseName": {
+        "type": "String"
+      },
+      "userName": {
+        "type": "String"
+      }
     }
   },
   "dashboardSubtitleNoUser": "{houseName} esta activo.",
   "@dashboardSubtitleNoUser": {
     "placeholders": {
-      "houseName": { "type": "String" }
+      "houseName": {
+        "type": "String"
+      }
     }
   },
   "assignedToMe": "Asignadas a mi",
   "needsAttention": "Necesitan atencion",
   "critical": "Criticas",
-  "totalChores": "Total de tareas",
   "filterAll": "Todas",
   "filterMine": "Mias",
   "filterNeedsAttention": "Atencion",
@@ -252,7 +268,6 @@
   "gettingStartedTitle": "Empieza con tu primera rutina",
   "gettingStartedBody": "Anade una tarea, elige cada cuanto debe hacerse y asignala a alguien. Cuando se completa, el panel calcula automaticamente la siguiente fecha.",
   "addFirstChore": "Anadir primera tarea",
-  "configureHouse": "Configurar hogar",
   "gettingStartedAddChoreTitle": "Crea tareas practicas",
   "gettingStartedAddChoreBody": "Usa nombres claros, intervalos normales, fechas limite y ajustes por temporada para trabajos que cambian durante el ano.",
   "gettingStartedUsersTitle": "Anade miembros del hogar",
@@ -264,5 +279,184 @@
   "dashboardHelpFiltersBody": "Mias muestra tus tareas, Atencion muestra tareas vencidas o para hoy, y Criticas muestra tareas que pasaron el plazo maximo.",
   "noFilteredChoresTitle": "Nada en esta vista",
   "noFilteredChoresBody": "Prueba otro filtro o temporada, o disfruta por un momento de una lista vacia.",
-  "completedBy": "Completado por"
+  "completedBy": "Completado por",
+  "complete": "Completar",
+  "undo": "Deshacer",
+  "completionUndone": "Finalización deshecha.",
+  "unassigned": "Sin asignar",
+  "noPermission": "No tienes permiso para hacer esto.",
+  "photoTooLarge": "La foto es demasiado grande para el servidor.",
+  "sessionExpired": "Tu sesión ha caducado. Inicia sesión de nuevo.",
+  "connectionProblem": "No se pudo actualizar. Se muestra la última lista conocida.",
+  "quickComplete": "Completar rápido",
+  "taskActions": "Acciones de la tarea",
+  "cleaner": "Limpiador",
+  "cleanerSubtitle": "Solo puede ver y completar tareas marcadas para limpieza",
+  "allSeasonsOption": "Todo el año",
+  "outOfSeasonTitle": "Fuera de temporada ({count})",
+  "outOfSeasonBody": "Estas tareas vuelven cuando empieza su temporada.",
+  "outOfSeasonHint": "Esta tarea queda en pausa hasta que empiece la temporada elegida. La encontrarás al final del panel.",
+  "appMenu": "Menú",
+  "appSettings": "Ajustes de la app",
+  "dashboardPreferences": "Preferencias del panel",
+  "taskHistory": "Historial de tareas",
+  "roomsTitle": "Habitaciones y zonas",
+  "installApp": "Instalar app",
+  "allRooms": "Todas",
+  "noCleanerTasksTitle": "Aún no hay tareas de limpieza",
+  "noCleanerTasksBody": "Un miembro del hogar puede añadir tareas a esta lista activando la opción de limpieza.",
+  "celebration1": "¡Buen trabajo! Una tarea menos.",
+  "templateTitle": "Empezar con una plantilla",
+  "templateLabel": "Tareas habituales",
+  "showInCleanerList": "Mostrar en la lista de limpieza",
+  "showInCleanerListBody": "El personal de limpieza puede ver y completar esta tarea.",
+  "noRoomsYet": "Aún no hay habitaciones. Puedes añadirlas desde el menú.",
+  "assignToRooms": "Asignar a habitaciones",
+  "assignToRoomsEdit": "Si eliges varias habitaciones, se actualiza esta tarea y se crean copias independientes para las demás.",
+  "assignToRoomsNew": "Si eliges varias habitaciones, se crea una tarea independiente para cada una.",
+  "noRoom": "Sin habitación",
+  "invalidNumber": "Introduce 1 o más",
+  "deadlineBeforeInterval": "Debe ser al menos el intervalo",
+  "takePhoto": "Hacer foto",
+  "chooseFromGallery": "Elegir de la galería",
+  "before": "Antes",
+  "after": "Después",
+  "noCompletedTasks": "Aún no hay tareas completadas.",
+  "deletedTask": "Tarea eliminada",
+  "completedByLine": "{date} por {name}",
+  "hidePassword": "Ocultar contraseña",
+  "showPassword": "Mostrar contraseña",
+  "connectTitle": "Conéctate al servidor de tu hogar",
+  "connectBody": "Introduce la dirección de tu servidor una sola vez. Si no la sabes, pregunta a quien lo instaló.",
+  "connectButton": "Configurar servidor",
+  "switchHouse": "Cambiar de casa",
+  "addHouse": "Añadir casa",
+  "editHouse": "Editar casa",
+  "housesHint": "Toca una casa para activarla.",
+  "saveAnyway": "Guardar igualmente",
+  "serverNotVerifiedTitle": "Servidor no encontrado",
+  "serverNotVerified": "Ningún servidor de Household Chores responde en esta dirección. Comprueba la dirección, el puerto y que este dispositivo esté en la misma red.",
+  "settingsSaved": "Ajustes guardados.",
+  "mobileReminders": "Recordatorios móviles",
+  "mobileRemindersBody": "Los recordatorios se programan en cada teléfono, hasta 30 días antes. Abre la app para mantenerlos al día.",
+  "enableMobileNotifications": "Activar notificaciones móviles",
+  "onlyNotifyAssigned": "Avisar solo a la persona asignada",
+  "dailyReminderTime": "Hora del recordatorio diario",
+  "showCompleteAction": "Mostrar botón Completar",
+  "showCompleteActionBody": "Completa una tarea desde la notificación.",
+  "reminderTriggers": "Cuándo recordar",
+  "triggerOverdue": "Atrasada o nunca completada",
+  "triggerCritical": "Pasada la fecha límite",
+  "escalationAndQuiet": "Urgencia y horas de silencio",
+  "quietHours": "Horas de silencio",
+  "quietFrom": "Desde",
+  "quietUntil": "Hasta",
+  "escalateAfter": "Urgente tras días de retraso",
+  "haDigestBody": "Envía cada día la lista de tareas pendientes a un webhook de Home Assistant.",
+  "enableHaDigest": "Activar resumen diario",
+  "haWebhookUrl": "URL del webhook de Home Assistant",
+  "appearance": "Apariencia",
+  "themeSystem": "Sistema",
+  "themeLight": "Claro",
+  "themeDark": "Oscuro",
+  "fasterCheckins": "Registro rápido",
+  "showQuickComplete": "Mostrar botones de completar rápido",
+  "showQuickCompleteBody": "Añade un botón a cada tarea para completarla con un toque.",
+  "microCelebrations": "Mini celebraciones",
+  "microCelebrationsBody": "Un mensaje más alegre y una vibración corta al completar.",
+  "defaultFocus": "Filtro predeterminado",
+  "defaultFocusBody": "Elige el filtro con el que se abre el panel.",
+  "addRoom": "Añadir habitación",
+  "editRoom": "Editar habitación",
+  "roomName": "Nombre de la habitación",
+  "roomNameHint": "Cocina, Baño, Dormitorio...",
+  "roomPicture": "Icono de la habitación",
+  "duplicateRoom": "Duplicar habitación",
+  "duplicateRoomTitle": "Duplicar habitación y tareas",
+  "newRoomName": "Nombre de la nueva habitación",
+  "roomCopyName": "{name} copia",
+  "duplicate": "Duplicar",
+  "deleteRoomTitle": "¿Eliminar habitación?",
+  "deleteRoomBody": "¿Eliminar {name}? Sus tareas se conservan, pero sin habitación.",
+  "suggestedChores": "Tareas sugeridas",
+  "suggestedChoresFor": "Tareas sugeridas para {name}",
+  "addSelected": "Añadir selección",
+  "suggestionsAdded": "{count} tareas añadidas.",
+  "addChoreHere": "Añadir tarea aquí",
+  "roomChoreCount": "{count, plural, =0{Sin tareas} =1{1 tarea} other{{count} tareas}}",
+  "createFirstRoom": "Crea tu primera habitación",
+  "createFirstRoomBody": "Las habitaciones te permiten centrarte en una zona y recibir sugerencias.",
+  "reminderChannelName": "Tareas pendientes",
+  "reminderChannelDescription": "Recordatorios de tareas que necesitan atención.",
+  "reminderDueToday": "Para hoy: {title}",
+  "reminderOverdue": "Atrasada: {title}",
+  "reminderUrgent": "Urgente: {title}",
+  "reminderCritical": "Fuera de plazo: {title}",
+  "reminderNeverCompleted": "Aún sin hacer: {title}",
+  "reminderAssignee": "Asignada a: {name}",
+  "installHeadline": "Pon Household Chores en tu pantalla de inicio",
+  "installIntro": "Instala la app web desde el navegador o descarga la app de Android desde tu servidor.",
+  "installOpenPage": "Abrir página de instalación",
+  "installDownloadApk": "Descargar APK",
+  "installWebTitle": "App web",
+  "installWebBody": "Abre esta página en el navegador y pulsa Instalar, o elige Añadir a pantalla de inicio en el menú.",
+  "installApkTitle": "App de Android",
+  "installApkBody": "Necesaria para los recordatorios en Android. El teléfono puede pedirte permiso para instalar desde el navegador.",
+  "installIosTitle": "iPhone y iPad",
+  "installIosBody": "Abre la página en Safari, pulsa Compartir y luego Añadir a pantalla de inicio.",
+  "installHttpsTitle": "HTTPS recomendado",
+  "installHttpsBody": "Los navegadores solo ofrecen el botón de instalar con HTTPS.",
+  "libraryFloor": "Limpiar el suelo",
+  "libraryFloorBody": "Aspirar, barrer o fregar.",
+  "libraryWindows": "Limpiar ventanas",
+  "libraryWindowsBody": "Cristales, alféizar y huellas.",
+  "libraryDust": "Quitar el polvo",
+  "libraryDustBody": "Estantes, lámparas y otras superficies.",
+  "libraryTrash": "Vaciar la papelera",
+  "libraryTrashBody": "Vaciar y cambiar la bolsa.",
+  "libraryTidy": "Ordenar",
+  "libraryTidyBody": "Devolver las cosas a su sitio.",
+  "libraryToilet": "Limpiar el inodoro",
+  "libraryToiletBody": "Taza, asiento, exterior y suelo.",
+  "librarySinkMirror": "Limpiar lavabo y espejo",
+  "librarySinkMirrorBody": "Lavabo, grifo, espejo y manchas.",
+  "libraryCounters": "Limpiar encimera y placa",
+  "libraryCountersBody": "Quitar migas y manchas.",
+  "libraryFridge": "Limpiar la nevera",
+  "libraryFridgeBody": "Tirar comida vieja y limpiar manchas.",
+  "libraryBedding": "Cambiar la ropa de cama",
+  "libraryBeddingBody": "Sábanas y fundas de almohada.",
+  "libraryKitchenReset": "Recoger la cocina",
+  "libraryKitchenResetBody": "Despejar la encimera, cargar platos y limpiar.",
+  "libraryBathroom": "Limpiar el baño",
+  "libraryBathroomBody": "Inodoro, lavabo, espejo y superficies.",
+  "libraryLaundry": "Hacer la colada",
+  "libraryLaundryBody": "Lavar, secar, doblar y guardar.",
+  "libraryBins": "Sacar la basura y el reciclaje",
+  "libraryBinsBody": "Vaciar papeleras y sacar los contenedores.",
+  "libraryGuests": "Preparar la casa para visitas",
+  "libraryGuestsBody": "Ordenar entrada, baño, cocina y desorden.",
+  "roomKindRoom": "Habitación",
+  "roomKindKitchen": "Cocina",
+  "roomKindBathroom": "Baño",
+  "roomKindToilet": "Aseo",
+  "roomKindBedroom": "Dormitorio",
+  "roomKindDressing": "Vestidor",
+  "roomKindLiving": "Salón",
+  "roomKindDining": "Comedor",
+  "roomKindHallway": "Pasillo",
+  "roomKindGarden": "Jardín",
+  "roomKindLaundry": "Lavadero",
+  "roomKindUtility": "Cuarto de servicio",
+  "roomKindPantry": "Despensa",
+  "roomKindGarage": "Garaje",
+  "roomKindOffice": "Oficina",
+  "roomKindAttic": "Desván",
+  "roomKindBasement": "Sótano",
+  "roomKindStorage": "Trastero",
+  "everyDays": "{count, plural, =1{Cada día} other{Cada {count} días}}",
+  "everyWeeks": "{count, plural, =1{Cada semana} other{Cada {count} semanas}}",
+  "everyMonths": "{count, plural, =1{Cada mes} other{Cada {count} meses}}",
+  "everyQuarters": "{count, plural, =1{Cada trimestre} other{Cada {count} trimestres}}",
+  "everyYears": "{count, plural, =1{Cada año} other{Cada {count} años}}"
 }

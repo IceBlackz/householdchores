@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/app_user.dart';
 import '../../services/auth_service.dart';
 import '../../services/chore_service.dart';
+import '../../utils/error_text.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -14,7 +15,7 @@ class UserManagementScreen extends StatefulWidget {
 class _UserManagementScreenState extends State<UserManagementScreen> {
   List<AppUser> _users = [];
   bool _isLoading = true;
-  String? _error;
+  Object? _error;
 
   @override
   void initState() {
@@ -38,7 +39,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = e.toString();
+          _error = e;
           _isLoading = false;
         });
       }
@@ -91,17 +92,17 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         await context.read<ChoreService>().deleteUser(user.id);
         await _fetchUsers();
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(l10n.userDeleted),
-              backgroundColor: Colors.orange,
-            ),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.userDeleted)));
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+            SnackBar(
+              content: Text(errorText(l10n, e)),
+              backgroundColor: Colors.red.shade700,
+            ),
           );
         }
       }
@@ -112,6 +113,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final currentUserId = context.read<AuthService>().currentUserId;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.manageUsers)),
@@ -127,7 +129,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_error!, style: const TextStyle(color: Colors.red)),
+                  Text(errorText(l10n, _error!), textAlign: TextAlign.center),
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: _fetchUsers,
@@ -139,7 +141,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           : _users.isEmpty
           ? Center(child: Text(l10n.noUsersFound))
           : ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               itemCount: _users.length,
               itemBuilder: (_, index) {
                 final user = _users[index];
@@ -149,16 +151,16 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: user.isAdmin
-                          ? Colors.teal
-                          : Colors.grey.shade300,
+                          ? colorScheme.primary
+                          : colorScheme.surfaceContainerHighest,
                       child: Text(
                         user.displayName.isNotEmpty
                             ? user.displayName[0].toUpperCase()
                             : '?',
                         style: TextStyle(
                           color: user.isAdmin
-                              ? Colors.white
-                              : Colors.grey.shade700,
+                              ? colorScheme.onPrimary
+                              : colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -177,7 +179,6 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             ),
                             padding: EdgeInsets.zero,
                             visualDensity: VisualDensity.compact,
-                            backgroundColor: Colors.blue.shade50,
                           ),
                         if (user.isAdmin)
                           Chip(
@@ -187,8 +188,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             ),
                             padding: EdgeInsets.zero,
                             visualDensity: VisualDensity.compact,
-                            backgroundColor: Colors.teal.shade50,
-                            side: BorderSide(color: Colors.teal.shade200),
+                            backgroundColor: colorScheme.primaryContainer,
                           ),
                         if (user.hasCleanerRole)
                           Chip(
@@ -196,36 +196,27 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               Icons.cleaning_services_outlined,
                               size: 14,
                             ),
-                            label: const Text(
-                              'Cleaner',
-                              style: TextStyle(fontSize: 11),
+                            label: Text(
+                              l10n.cleaner,
+                              style: const TextStyle(fontSize: 11),
                             ),
                             padding: EdgeInsets.zero,
                             visualDensity: VisualDensity.compact,
-                            backgroundColor: Colors.blueGrey.shade50,
-                            side: BorderSide(color: Colors.blueGrey.shade200),
+                            backgroundColor: colorScheme.secondaryContainer,
                           ),
                       ],
                     ),
-                    subtitle: Text(
-                      user.email,
-                      style: TextStyle(color: Colors.grey.shade600),
-                    ),
+                    subtitle: user.email.isEmpty ? null : Text(user.email),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.edit, color: Colors.grey),
+                          icon: const Icon(Icons.edit_outlined),
                           tooltip: l10n.edit,
                           onPressed: () => _showUserDialog(user: user),
                         ),
                         IconButton(
-                          icon: Icon(
-                            Icons.delete_outline,
-                            color: isSelf
-                                ? Colors.grey.shade300
-                                : Colors.red.shade300,
-                          ),
+                          icon: const Icon(Icons.delete_outline),
                           tooltip: l10n.deleteUser,
                           onPressed: isSelf ? null : () => _confirmDelete(user),
                         ),
@@ -331,7 +322,10 @@ class _UserDialogState extends State<_UserDialog> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(errorText(l10n, e)),
+            backgroundColor: Colors.red.shade700,
+          ),
         );
         setState(() => _isSaving = false);
       }
@@ -417,10 +411,8 @@ class _UserDialogState extends State<_UserDialog> {
                   contentPadding: EdgeInsets.zero,
                 ),
                 SwitchListTile(
-                  title: const Text('Cleaner'),
-                  subtitle: const Text(
-                    'Can only view and complete chores marked for cleaners',
-                  ),
+                  title: Text(l10n.cleaner),
+                  subtitle: Text(l10n.cleanerSubtitle),
                   value: _isCleaner,
                   onChanged: (v) => setState(() {
                     _isCleaner = v;

@@ -1,6 +1,5 @@
-﻿{
+{
   "@@locale": "nl",
-  "appTitle": "Huishoudelijke Taken",
   "login": "Inloggen",
   "logout": "Uitloggen",
   "email": "E-mail",
@@ -8,7 +7,9 @@
   "welcomeBack": "Welkom terug, {name}!",
   "@welcomeBack": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "incorrectCredentials": "Onjuist e-mailadres of wachtwoord. Probeer het opnieuw.",
@@ -16,7 +17,9 @@
   "loginFailed": "Inloggen mislukt: {error}",
   "@loginFailed": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "householdLogin": "Huishouden Inloggen",
@@ -30,7 +33,9 @@
   "failedToSave": "Opslaan mislukt: {error}",
   "@failedToSave": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "choreTitle": "Taaknaam (bijv. Toilet schoonmaken)",
@@ -40,10 +45,9 @@
   "unassignedAnyone": "Niet toegewezen (Iedereen)",
   "oneTimeOverride": "Eenmalige Overschrijving (Alleen deze cyclus)",
   "noneUseDefault": "Geen (Gebruik standaard)",
-  "desiredInterval": "Gewenst Interval",
+  "desiredInterval": "Herhaal elke",
   "unitLabel": "Eenheid",
-  "maxDeadline": "Maximale Deadline",
-  "required": "Verplicht",
+  "maxDeadline": "Deadline",
   "season": "Seizoen",
   "seasonOverrides": "Seizoensspecifieke Overschrijvingen",
   "seasonOverridesSubtitle": "Overschrijf interval per seizoen (0 = gebruik standaard)",
@@ -51,13 +55,6 @@
   "summer": "Zomer",
   "autumn": "Herfst",
   "winter": "Winter",
-  "seasonFieldLabel": "{season} ({unit})",
-  "@seasonFieldLabel": {
-    "placeholders": {
-      "season": { "type": "String" },
-      "unit": { "type": "String" }
-    }
-  },
   "seasonFieldHint": "0 = gebruik standaard",
   "intervalDays": "Dagen",
   "intervalWeeks": "Weken",
@@ -67,7 +64,9 @@
   "completeChore": "Voltooien: {title}",
   "@completeChore": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "markingTaskAsDone": "Deze taak als voltooid markeren! Voeg gerust bewijs toe.",
@@ -81,17 +80,20 @@
   "failedToSubmit": "Indienen mislukt: {error}",
   "@failedToSubmit": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "taskCompleted": "Geweldig! Taak voltooid.",
-  "noChoresRelax": "Geen taken hier! Tijd om te ontspannen?",
   "retry": "Opnieuw proberen",
   "deleteChore": "Taak Verwijderen",
   "deleteConfirm": "Verwijder \"{title}\"? Dit kan niet ongedaan worden gemaakt.",
   "@deleteConfirm": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "cancel": "Annuleren",
@@ -100,41 +102,53 @@
   "failedToDelete": "Verwijderen mislukt: {error}",
   "@failedToDelete": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "history": "Geschiedenis: {title}",
   "@history": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "noHistoryYet": "Nog geen voltooiingen geregistreerd.",
   "failedToLoadHistory": "Laden van geschiedenis mislukt: {error}",
   "@failedToLoadHistory": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "unknownUser": "Onbekend",
   "covering": "{name} (Vervangt)",
   "@covering": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "neverCompleted": "Nooit voltooid",
-  "overdue": "Te laat ({days} dagen)",
+  "overdue": "{days} d te laat",
   "@overdue": {
     "placeholders": {
-      "days": { "type": "int" }
+      "days": {
+        "type": "int"
+      }
     }
   },
-  "dueToday": "Vandaag vervalt",
-  "dueInDays": "Vervalt over {days} d",
+  "dueToday": "Vandaag",
+  "dueInDays": "Over {days} d",
   "@dueInDays": {
     "placeholders": {
-      "days": { "type": "int" }
+      "days": {
+        "type": "int"
+      }
     }
   },
   "viewHistory": "Geschiedenis bekijken",
@@ -147,12 +161,7 @@
   "houseConfiguration": "Huis Configuratie",
   "houseName": "Huis Naam",
   "serverUrl": "Server URL",
-  "homeAssistantWebhook": "Home Assistant Webhook",
-  "testConnection": "Verbinding Testen",
-  "connectionValid": "Verbinding geldig!",
   "activeHouse": "Actief Huis",
-  "noActiveHouse": "Geen actief huis",
-  "addNewHouse": "Nieuw Huis Toevoegen",
   "houseAdded": "Huis toegevoegd!",
   "houseUpdated": "Huis bijgewerkt!",
   "houseDeleted": "Huis verwijderd.",
@@ -163,24 +172,14 @@
   "edit": "Bewerken",
   "enterHouseNameHint": "bijv. Thuis, Kantoor, Oma's",
   "enterServerUrlHint": "bijv. http://127.0.0.1:9010",
-  "enterHaWebhookUrlHint": "Optionele Home Assistant webhook URL",
   "invalidUrlError": "Voer een geldige URL in",
   "requiredField": "Dit veld is verplicht",
-  "haSettingsDescription": "Configureer Home Assistant webhook URLs voor elk huis. Dit is optioneel en alleen nodig als je chore notificaties in Home Assistant wilt ontvangen.",
-  "activeHouseHaWebhook": "Actief Huis Webhook",
-  "haWebhookDescription": "Webhook URL voor Home Assistant notificaties",
-  "haWebhookNote": "Opmerking: Webhook URLs worden lokaal opgeslagen en niet gesynchroniseerd tussen apparaten.",
-  "seasonFilter": "Seizoen Filter",
-  "allSeasons": "Alle Seizoenen",
-  "seasonFilterAll": "Alle",
-  "seasonFilterSpring": "Lente",
-  "seasonFilterSummer": "Zomer",
-  "seasonFilterAutumn": "Herfst",
-  "seasonFilterWinter": "Winter",
-  "pastDeadline": "!! {days}d na max",
+  "pastDeadline": "{days} d na deadline",
   "@pastDeadline": {
     "placeholders": {
-      "days": { "type": "int" }
+      "days": {
+        "type": "int"
+      }
     }
   },
   "appVersionLabel": "App v",
@@ -192,16 +191,24 @@
   "appTooOldDetail": "Jouw app (v{appVersion}) is te oud voor deze server (v{serverVersion}). Werk de app bij.",
   "@appTooOldDetail": {
     "placeholders": {
-      "appVersion": { "type": "String" },
-      "serverVersion": { "type": "String" }
+      "appVersion": {
+        "type": "String"
+      },
+      "serverVersion": {
+        "type": "String"
+      }
     }
   },
   "serverTooOld": "Server moet worden bijgewerkt",
   "serverTooOldDetail": "Jouw server (v{serverVersion}) is te oud voor deze app (v{appVersion}). Werk de server bij.",
   "@serverTooOldDetail": {
     "placeholders": {
-      "serverVersion": { "type": "String" },
-      "appVersion": { "type": "String" }
+      "serverVersion": {
+        "type": "String"
+      },
+      "appVersion": {
+        "type": "String"
+      }
     }
   },
   "save": "Opslaan",
@@ -211,7 +218,11 @@
   "deleteUser": "Gebruiker Verwijderen",
   "deleteUserConfirm": "Verwijder {name}? Dit kan niet ongedaan worden gemaakt.",
   "@deleteUserConfirm": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "userDeleted": "Gebruiker verwijderd.",
   "userAdded": "Gebruiker toegevoegd!",
@@ -231,20 +242,25 @@
   "dashboardSubtitle": "{houseName} is actief. Ingelogd als {userName}.",
   "@dashboardSubtitle": {
     "placeholders": {
-      "houseName": { "type": "String" },
-      "userName": { "type": "String" }
+      "houseName": {
+        "type": "String"
+      },
+      "userName": {
+        "type": "String"
+      }
     }
   },
   "dashboardSubtitleNoUser": "{houseName} is actief.",
   "@dashboardSubtitleNoUser": {
     "placeholders": {
-      "houseName": { "type": "String" }
+      "houseName": {
+        "type": "String"
+      }
     }
   },
   "assignedToMe": "Aan mij toegewezen",
   "needsAttention": "Heeft aandacht nodig",
   "critical": "Kritiek",
-  "totalChores": "Totaal taken",
   "filterAll": "Alles",
   "filterMine": "Van mij",
   "filterNeedsAttention": "Aandacht",
@@ -252,7 +268,6 @@
   "gettingStartedTitle": "Begin met je eerste routine",
   "gettingStartedBody": "Voeg een taak toe, kies hoe vaak die moet gebeuren en wijs hem aan iemand toe. Na voltooiing plant het dashboard automatisch de volgende datum.",
   "addFirstChore": "Eerste taak toevoegen",
-  "configureHouse": "Huis configureren",
   "gettingStartedAddChoreTitle": "Maak praktische taken",
   "gettingStartedAddChoreBody": "Gebruik duidelijke namen, normale intervallen, harde deadlines en optionele seizoensinstellingen voor klussen die per seizoen veranderen.",
   "gettingStartedUsersTitle": "Voeg huisgenoten toe",
@@ -264,5 +279,184 @@
   "dashboardHelpFiltersBody": "Van mij toont jouw taken, Aandacht toont taken die nu moeten of te laat zijn, en Kritiek toont taken voorbij de harde deadline.",
   "noFilteredChoresTitle": "Niets in deze weergave",
   "noFilteredChoresBody": "Probeer een ander filter of seizoen, of geniet even van een lege lijst.",
-  "completedBy": "Voltooid door"
+  "completedBy": "Voltooid door",
+  "complete": "Voltooien",
+  "undo": "Ongedaan maken",
+  "completionUndone": "Voltooiing ongedaan gemaakt.",
+  "unassigned": "Niet toegewezen",
+  "noPermission": "Je hebt hier geen rechten voor.",
+  "photoTooLarge": "De foto is te groot voor de server.",
+  "sessionExpired": "Je sessie is verlopen. Log opnieuw in.",
+  "connectionProblem": "Vernieuwen mislukt. Dit is de laatst bekende lijst.",
+  "quickComplete": "Snel voltooien",
+  "taskActions": "Taakacties",
+  "cleaner": "Schoonmaker",
+  "cleanerSubtitle": "Ziet en voltooit alleen taken voor de schoonmaker",
+  "allSeasonsOption": "Hele jaar",
+  "outOfSeasonTitle": "Buiten het seizoen ({count})",
+  "outOfSeasonBody": "Deze taken komen terug zodra hun seizoen begint.",
+  "outOfSeasonHint": "Deze taak is gepauzeerd tot het gekozen seizoen begint. Je vindt hem onderaan het dashboard.",
+  "appMenu": "App-menu",
+  "appSettings": "App-instellingen",
+  "dashboardPreferences": "Dashboardvoorkeuren",
+  "taskHistory": "Taakgeschiedenis",
+  "roomsTitle": "Kamers en focuszones",
+  "installApp": "App installeren",
+  "allRooms": "Alle kamers",
+  "noCleanerTasksTitle": "Nog geen schoonmaaktaken",
+  "noCleanerTasksBody": "Een huisgenoot kan taken aan deze lijst toevoegen via de schoonmakeroptie bij een taak.",
+  "celebration1": "Goed bezig. Weer een taak minder!",
+  "templateTitle": "Begin met een sjabloon",
+  "templateLabel": "Veelvoorkomende taken",
+  "showInCleanerList": "Toon in schoonmakerslijst",
+  "showInCleanerListBody": "Schoonmakers kunnen deze taak zien en voltooien.",
+  "noRoomsYet": "Nog geen kamers. Voeg ze later toe via het app-menu.",
+  "assignToRooms": "Aan kamers toewijzen",
+  "assignToRoomsEdit": "Bij meerdere kamers wordt deze taak bijgewerkt en krijgt elke extra kamer een eigen kopie.",
+  "assignToRoomsNew": "Bij meerdere kamers krijgt elke kamer een eigen taak.",
+  "noRoom": "Geen kamer",
+  "invalidNumber": "Vul 1 of meer in",
+  "deadlineBeforeInterval": "Minstens gelijk aan interval",
+  "takePhoto": "Foto maken",
+  "chooseFromGallery": "Kies uit galerij",
+  "before": "Voor",
+  "after": "Na",
+  "noCompletedTasks": "Nog geen voltooide taken.",
+  "deletedTask": "Verwijderde taak",
+  "completedByLine": "{date} door {name}",
+  "hidePassword": "Wachtwoord verbergen",
+  "showPassword": "Wachtwoord tonen",
+  "connectTitle": "Verbind met je huishoudserver",
+  "connectBody": "Vul eenmalig het adres van je server in. Vraag het na bij wie de server heeft ingesteld.",
+  "connectButton": "Serveradres instellen",
+  "switchHouse": "Wissel van huis",
+  "addHouse": "Huis toevoegen",
+  "editHouse": "Huis bewerken",
+  "housesHint": "Tik op een huis om het actief te maken.",
+  "saveAnyway": "Toch opslaan",
+  "serverNotVerifiedTitle": "Server niet gevonden",
+  "serverNotVerified": "Op dit adres reageert geen Huishoudelijke Taken-server. Controleer adres en poort, en of dit apparaat op hetzelfde netwerk zit.",
+  "settingsSaved": "Instellingen opgeslagen.",
+  "mobileReminders": "Mobiele herinneringen",
+  "mobileRemindersBody": "Herinneringen worden per telefoon gepland, tot 30 dagen vooruit. Door de app te openen blijven ze actueel.",
+  "enableMobileNotifications": "Mobiele meldingen inschakelen",
+  "onlyNotifyAssigned": "Alleen de toegewezen persoon melden",
+  "dailyReminderTime": "Dagelijkse herinneringstijd",
+  "showCompleteAction": "Toon knop Voltooien",
+  "showCompleteActionBody": "Voltooi een taak direct vanuit de melding.",
+  "reminderTriggers": "Waarvoor wil je herinneringen",
+  "triggerOverdue": "Te laat of nooit voltooid",
+  "triggerCritical": "Voorbij de harde deadline",
+  "escalationAndQuiet": "Urgentie en stille uren",
+  "quietHours": "Stille uren",
+  "quietFrom": "Van",
+  "quietUntil": "Tot",
+  "escalateAfter": "Urgent na aantal dagen te laat",
+  "haDigestBody": "Stuurt dagelijks een lijst met openstaande taken naar een Home Assistant-webhook.",
+  "enableHaDigest": "Dagelijks overzicht inschakelen",
+  "haWebhookUrl": "Home Assistant-webhook-URL",
+  "appearance": "Weergave",
+  "themeSystem": "Apparaat",
+  "themeLight": "Licht",
+  "themeDark": "Donker",
+  "fasterCheckins": "Sneller afvinken",
+  "showQuickComplete": "Toon snelle afvinkknoppen",
+  "showQuickCompleteBody": "Voegt een vinkje toe aan elke taak om die met één tik als jezelf te voltooien.",
+  "microCelebrations": "Mini-feestjes",
+  "microCelebrationsBody": "Een vrolijker bericht en een korte trilling na het voltooien.",
+  "defaultFocus": "Standaardfilter",
+  "defaultFocusBody": "Kies het filter waarmee het dashboard opent.",
+  "addRoom": "Kamer toevoegen",
+  "editRoom": "Kamer bewerken",
+  "roomName": "Naam van de kamer",
+  "roomNameHint": "Keuken, Toilet, Slaapkamer...",
+  "roomPicture": "Kamerpictogram",
+  "duplicateRoom": "Kamer dupliceren",
+  "duplicateRoomTitle": "Kamer en taken dupliceren",
+  "newRoomName": "Naam van de nieuwe kamer",
+  "roomCopyName": "{name} kopie",
+  "duplicate": "Dupliceren",
+  "deleteRoomTitle": "Kamer verwijderen?",
+  "deleteRoomBody": "{name} verwijderen? De taken blijven bestaan, maar horen niet meer bij een kamer.",
+  "suggestedChores": "Voorgestelde taken",
+  "suggestedChoresFor": "Voorgestelde taken voor {name}",
+  "addSelected": "Selectie toevoegen",
+  "suggestionsAdded": "{count} taken toegevoegd.",
+  "addChoreHere": "Taak toevoegen",
+  "roomChoreCount": "{count, plural, =0{Geen taken} =1{1 taak} other{{count} taken}}",
+  "createFirstRoom": "Maak je eerste kamer",
+  "createFirstRoomBody": "Met kamers richt je je op één zone tegelijk en krijg je passende taaksuggesties.",
+  "reminderChannelName": "Openstaande taken",
+  "reminderChannelDescription": "Herinneringen voor taken die aandacht nodig hebben.",
+  "reminderDueToday": "Vandaag: {title}",
+  "reminderOverdue": "Te laat: {title}",
+  "reminderUrgent": "Dringend: {title}",
+  "reminderCritical": "Voorbij de deadline: {title}",
+  "reminderNeverCompleted": "Nog nooit gedaan: {title}",
+  "reminderAssignee": "Toegewezen aan: {name}",
+  "installHeadline": "Zet Huishoudelijke Taken op je startscherm",
+  "installIntro": "Installeer de webapp via je browser, of download de Android-app van je eigen server.",
+  "installOpenPage": "Installatiepagina openen",
+  "installDownloadApk": "APK downloaden",
+  "installWebTitle": "Webapp",
+  "installWebBody": "Open deze pagina in je browser en tik op Installeren, of kies Toevoegen aan startscherm in het browsermenu.",
+  "installApkTitle": "Android-app",
+  "installApkBody": "Nodig voor herinneringen op Android. Je telefoon vraagt mogelijk om installaties via de browser toe te staan.",
+  "installIosTitle": "iPhone en iPad",
+  "installIosBody": "Open de installatiepagina in Safari, tik op Deel en dan op Zet op beginscherm.",
+  "installHttpsTitle": "HTTPS aanbevolen",
+  "installHttpsBody": "Browsers tonen alleen via HTTPS een echte installatieknop.",
+  "libraryFloor": "Vloer schoonmaken",
+  "libraryFloorBody": "Stofzuigen, vegen of dweilen.",
+  "libraryWindows": "Ramen lappen",
+  "libraryWindowsBody": "Glas, vensterbank en vingerafdrukken.",
+  "libraryDust": "Stoffen",
+  "libraryDustBody": "Planken, lampen, randen en andere oppervlakken.",
+  "libraryTrash": "Prullenbak legen",
+  "libraryTrashBody": "Leeg de prullenbak en vervang de zak.",
+  "libraryTidy": "Opruimen",
+  "libraryTidyBody": "Leg spullen terug op hun plek.",
+  "libraryToilet": "Toilet schoonmaken",
+  "libraryToiletBody": "Pot, bril, buitenkant en vloer eromheen.",
+  "librarySinkMirror": "Wastafel en spiegel schoonmaken",
+  "librarySinkMirrorBody": "Wastafel, kraan, spiegel en tandpastavlekken.",
+  "libraryCounters": "Aanrecht en kookplaat afnemen",
+  "libraryCountersBody": "Kruimels en vlekken verwijderen.",
+  "libraryFridge": "Koelkast schoonmaken",
+  "libraryFridgeBody": "Oud eten weggooien en vlekken afnemen.",
+  "libraryBedding": "Bed verschonen",
+  "libraryBeddingBody": "Lakens en kussenslopen.",
+  "libraryKitchenReset": "Keuken opruimen",
+  "libraryKitchenResetBody": "Aanrecht leeg, vaat inruimen, spoelbak en kookplaat afnemen.",
+  "libraryBathroom": "Badkamer schoonmaken",
+  "libraryBathroomBody": "Toilet, wastafel, spiegel en handgrepen.",
+  "libraryLaundry": "De was doen",
+  "libraryLaundryBody": "Wassen, drogen, vouwen en opruimen.",
+  "libraryBins": "Afval en papier buiten zetten",
+  "libraryBinsBody": "Bakken binnen legen en containers buiten zetten.",
+  "libraryGuests": "Klaarmaken voor bezoek",
+  "libraryGuestsBody": "Hal, badkamer, keuken en rommel opruimen.",
+  "roomKindRoom": "Kamer",
+  "roomKindKitchen": "Keuken",
+  "roomKindBathroom": "Badkamer",
+  "roomKindToilet": "Toilet",
+  "roomKindBedroom": "Slaapkamer",
+  "roomKindDressing": "Kleedkamer",
+  "roomKindLiving": "Woonkamer",
+  "roomKindDining": "Eetkamer",
+  "roomKindHallway": "Hal",
+  "roomKindGarden": "Tuin",
+  "roomKindLaundry": "Wasruimte",
+  "roomKindUtility": "Bijkeuken",
+  "roomKindPantry": "Voorraadkast",
+  "roomKindGarage": "Garage",
+  "roomKindOffice": "Kantoor",
+  "roomKindAttic": "Zolder",
+  "roomKindBasement": "Kelder",
+  "roomKindStorage": "Berging",
+  "everyDays": "{count, plural, =1{Elke dag} other{Elke {count} dagen}}",
+  "everyWeeks": "{count, plural, =1{Elke week} other{Elke {count} weken}}",
+  "everyMonths": "{count, plural, =1{Elke maand} other{Elke {count} maanden}}",
+  "everyQuarters": "{count, plural, =1{Elk kwartaal} other{Elke {count} kwartalen}}",
+  "everyYears": "{count, plural, =1{Elk jaar} other{Elke {count} jaar}}"
 }

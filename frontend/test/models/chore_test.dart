@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:frontend/models/app_user.dart';
 import 'package:frontend/models/chore.dart';
-import 'package:frontend/constants/app_constants.dart';
 
 RecordModel _userRecord({
   String id = 'user1',
@@ -138,7 +137,6 @@ void main() {
       final chore = Chore.fromRecord(_choreRecord());
       expect(chore.activeAssignee, isNull);
       expect(chore.hasOneTimeOverride, isFalse);
-      expect(chore.activeAssigneeName, AppConstants.unassignedLabel);
       expect(chore.activeAssigneeId, '');
     });
 
@@ -150,7 +148,7 @@ void main() {
       );
       expect(chore.hasOneTimeOverride, isFalse);
       expect(chore.activeAssigneeId, 'u1');
-      expect(chore.activeAssigneeName, 'Bob');
+      expect(chore.activeAssignee?.displayName, 'Bob');
     });
 
     test('onetimeOnlyAssignee overrides defaultAssignee', () {
@@ -162,21 +160,24 @@ void main() {
       );
       expect(chore.hasOneTimeOverride, isTrue);
       expect(chore.activeAssigneeId, 'u2');
-      expect(chore.activeAssigneeName, 'Alice');
+      expect(chore.activeAssignee?.displayName, 'Alice');
     });
 
-    test('activeAssigneeName falls back to email when user name is empty', () {
-      final chore = Chore.fromRecord(
-        _choreRecord(
-          defaultAssigneeJson: _userJson(
-            id: 'u1',
-            name: '',
-            email: 'bob@home.local',
+    test(
+      'activeAssignee display name falls back to email when user name is empty',
+      () {
+        final chore = Chore.fromRecord(
+          _choreRecord(
+            defaultAssigneeJson: _userJson(
+              id: 'u1',
+              name: '',
+              email: 'bob@home.local',
+            ),
           ),
-        ),
-      );
-      expect(chore.activeAssigneeName, 'bob@home.local');
-    });
+        );
+        expect(chore.activeAssignee?.displayName, 'bob@home.local');
+      },
+    );
 
     test('parses expanded room when present', () {
       final chore = Chore.fromRecord(

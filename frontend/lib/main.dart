@@ -7,6 +7,7 @@ import 'providers/chore_provider.dart';
 import 'providers/house_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/theme_provider.dart';
+import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/login/login_screen.dart';
 import 'services/auth_service.dart';
 import 'services/chore_service.dart';
@@ -16,7 +17,11 @@ import 'services/settings_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  await PocketBaseService().loadStorage();
   PocketBaseService().init(AppConfig.backendUrl);
+
+  final houseProvider = HouseProvider();
+  await houseProvider.load();
 
   final localeProvider = LocaleProvider();
   await localeProvider.load();
@@ -24,7 +29,11 @@ void main() async {
   await themeProvider.load();
 
   runApp(
-    HouseholdApp(localeProvider: localeProvider, themeProvider: themeProvider),
+    HouseholdApp(
+      localeProvider: localeProvider,
+      themeProvider: themeProvider,
+      houseProvider: houseProvider,
+    ),
   );
 }
 
@@ -33,10 +42,12 @@ class HouseholdApp extends StatelessWidget {
     super.key,
     required this.localeProvider,
     required this.themeProvider,
+    required this.houseProvider,
   });
 
   final LocaleProvider localeProvider;
   final ThemeProvider themeProvider;
+  final HouseProvider houseProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -44,8 +55,7 @@ class HouseholdApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider<LocaleProvider>.value(value: localeProvider),
         ChangeNotifierProvider<ThemeProvider>.value(value: themeProvider),
-        // FIX: use create: instead of .value() so the provider is properly disposed
-        ChangeNotifierProvider<HouseProvider>(create: (_) => HouseProvider()),
+        ChangeNotifierProvider<HouseProvider>.value(value: houseProvider),
         Provider<AuthService>(create: (_) => AuthService()),
         Provider<ChoreService>(create: (_) => ChoreService()),
         Provider<SettingsService>(create: (_) => SettingsService()),
@@ -68,7 +78,11 @@ class HouseholdApp extends StatelessWidget {
           theme: _buildTheme(Brightness.light),
           darkTheme: _buildTheme(Brightness.dark),
           themeMode: themeProvider.themeMode,
-          home: const LoginScreen(),
+          // A saved login opens the dashboard straight away; the dashboard
+          // returns here if the server no longer accepts it.
+          home: AuthService().isLoggedIn
+              ? const DashboardScreen()
+              : const LoginScreen(),
         ),
       ),
     );

@@ -1,195 +1,69 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_localizations.dart';
+import '../../providers/house_provider.dart';
 import '../../services/web_navigation.dart';
+import 'package:provider/provider.dart';
 
 class InstallGuideScreen extends StatelessWidget {
   const InstallGuideScreen({super.key});
 
+  static const _installPath = '/install.html';
+  static const _apkPath = '/downloads/householdchores-latest.apk';
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final serverUrl = context.read<HouseProvider>().activeHouseUrl;
+
+    // The Android app talks to the API port, while these pages live on the web
+    // port, so there only a proxied (portless) address can be shown reliably.
+    String? address(String path) {
+      if (canOpenWebLinks) return absoluteWebUrl(path);
+      return Uri.parse(serverUrl).hasPort ? null : '$serverUrl$path';
+    }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Install app')),
+      appBar: AppBar(title: Text(l10n.installApp)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.teal.shade700, Colors.blueGrey.shade700],
-              ),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.install_mobile, color: Colors.white, size: 34),
-                const SizedBox(height: 12),
-                Text(
-                  'Put Household Chores on your home screen',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Install the web app from your browser, download the Android APK if your server provides one, or open the dedicated install page.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: canOpenWebLinks
-                          ? () => openWebPath('/install.html')
-                          : null,
-                      icon: const Icon(Icons.open_in_browser),
-                      label: const Text('Open install page'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: canOpenWebLinks
-                          ? () => openWebPath(
-                              '/downloads/householdchores-latest.apk',
-                            )
-                          : null,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white70),
-                      ),
-                      icon: const Icon(Icons.android),
-                      label: const Text('Download APK'),
-                    ),
-                  ],
-                ),
-              ],
+          Text(
+            l10n.installHeadline,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.bold,
             ),
           ),
+          const SizedBox(height: 8),
+          Text(l10n.installIntro),
           const SizedBox(height: 16),
-          _ActionCard(
-            icon: Icons.install_mobile,
-            title: 'Install from this browser',
-            body:
-                'Open the install page for a real install button when your browser supports it. On iOS, it also shows the Safari Add to Home Screen steps.',
-            buttonLabel: 'Open install page',
-            url: absoluteWebUrl('/install.html'),
-            onPressed: canOpenWebLinks
-                ? () => openWebPath('/install.html')
-                : null,
-          ),
-          _ActionCard(
+          _GuideCard(
             icon: Icons.android,
-            title: 'Download Android APK',
-            body:
-                'If an APK has been published to this server, this downloads it directly. If it returns 404, use the web-app install instead.',
-            buttonLabel: 'Download APK',
-            url: absoluteWebUrl('/downloads/householdchores-latest.apk'),
-            onPressed: canOpenWebLinks
-                ? () => openWebPath('/downloads/householdchores-latest.apk')
-                : null,
+            title: l10n.installApkTitle,
+            body: l10n.installApkBody,
+            url: address(_apkPath),
+            buttonLabel: l10n.installDownloadApk,
+            onPressed: canOpenWebLinks ? () => openWebPath(_apkPath) : null,
           ),
-          const _GuideCard(
+          _GuideCard(
             icon: Icons.language,
-            title: 'Best for most users: install the website',
-            body:
-                'Open /install.html on this server. If the button appears, tap Install web app. If it does not, use your browser menu and choose Install app or Add to Home Screen.',
+            title: l10n.installWebTitle,
+            body: l10n.installWebBody,
+            url: address(_installPath),
+            buttonLabel: l10n.installOpenPage,
+            onPressed: canOpenWebLinks ? () => openWebPath(_installPath) : null,
           ),
-          const _GuideCard(
-            icon: Icons.android,
-            title: 'Android APK',
-            body:
-                'If an APK has been published, open /downloads/householdchores-latest.apk from your Android phone. Android may ask you to allow installs from this browser.',
-          ),
-          const _GuideCard(
+          _GuideCard(
             icon: Icons.phone_iphone,
-            title: 'iPhone and iPad',
-            body:
-                'Use Safari, open /install.html, tap the Share button, then choose Add to Home Screen. Direct .ipa downloads are not practical for normal household distribution.',
+            title: l10n.installIosTitle,
+            body: l10n.installIosBody,
           ),
-          const _GuideCard(
+          _GuideCard(
             icon: Icons.https,
-            title: 'HTTPS recommended',
-            body:
-                'Install prompts work best over HTTPS. Localhost is usually allowed for testing, but phones on your network should use HTTPS for the smoothest install experience.',
+            title: l10n.installHttpsTitle,
+            body: l10n.installHttpsBody,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ActionCard extends StatelessWidget {
-  const _ActionCard({
-    required this.icon,
-    required this.title,
-    required this.body,
-    required this.buttonLabel,
-    required this.url,
-    this.onPressed,
-  });
-
-  final IconData icon;
-  final String title;
-  final String body;
-  final String buttonLabel;
-  final String url;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: Colors.teal.shade50,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: Colors.teal.shade700),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(body),
-            const SizedBox(height: 12),
-            SelectableText(
-              url,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: Colors.blueGrey.shade700,
-              ),
-            ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: onPressed,
-              icon: const Icon(Icons.open_in_new),
-              label: Text(buttonLabel),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -200,15 +74,22 @@ class _GuideCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
+    this.url,
+    this.buttonLabel,
+    this.onPressed,
   });
 
   final IconData icon;
   final String title;
   final String body;
+  final String? url;
+  final String? buttonLabel;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -217,14 +98,10 @@ class _GuideCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: Colors.teal.shade50,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, color: Colors.teal.shade700),
+            CircleAvatar(
+              backgroundColor: colorScheme.primaryContainer,
+              foregroundColor: colorScheme.onPrimaryContainer,
+              child: Icon(icon),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -239,6 +116,18 @@ class _GuideCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(body),
+                  if (url != null) ...[
+                    const SizedBox(height: 8),
+                    SelectableText(url!, style: theme.textTheme.bodySmall),
+                  ],
+                  if (onPressed != null) ...[
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: onPressed,
+                      icon: const Icon(Icons.open_in_new),
+                      label: Text(buttonLabel!),
+                    ),
+                  ],
                 ],
               ),
             ),

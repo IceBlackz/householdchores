@@ -9,9 +9,6 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
-  String get appTitle => 'Tareas del Hogar';
-
-  @override
   String get login => 'Iniciar Sesión';
 
   @override
@@ -92,16 +89,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noneUseDefault => 'Ninguno (Usar defecto)';
 
   @override
-  String get desiredInterval => 'Intervalo Deseado';
+  String get desiredInterval => 'Repetir cada';
 
   @override
   String get unitLabel => 'Unidad';
 
   @override
-  String get maxDeadline => 'Plazo Máximo';
-
-  @override
-  String get required => 'Obligatorio';
+  String get maxDeadline => 'Límite';
 
   @override
   String get season => 'Temporada';
@@ -124,11 +118,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get winter => 'Invierno';
-
-  @override
-  String seasonFieldLabel(String season, String unit) {
-    return '$season ($unit)';
-  }
 
   @override
   String get seasonFieldHint => '0 = usar defecto';
@@ -187,9 +176,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get taskCompleted => '¡Genial! Tarea completada.';
 
   @override
-  String get noChoresRelax => '¡No hay tareas aquí! ¿Hora de descansar?';
-
-  @override
   String get retry => 'Reintentar';
 
   @override
@@ -240,15 +226,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String overdue(int days) {
-    return 'Atrasada ($days días)';
+    return '$days d de retraso';
   }
 
   @override
-  String get dueToday => 'Vence hoy';
+  String get dueToday => 'Hoy';
 
   @override
   String dueInDays(int days) {
-    return 'Vence en $days d';
+    return 'En $days d';
   }
 
   @override
@@ -282,22 +268,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get serverUrl => 'URL del Servidor';
 
   @override
-  String get homeAssistantWebhook => 'Webhook de Home Assistant';
-
-  @override
-  String get testConnection => 'Probar Conexión';
-
-  @override
-  String get connectionValid => '¡Conexión válida!';
-
-  @override
   String get activeHouse => 'Hogar Activo';
-
-  @override
-  String get noActiveHouse => 'No hay hogar activo';
-
-  @override
-  String get addNewHouse => 'Añadir Nuevo Hogar';
 
   @override
   String get houseAdded => '¡Hogar añadido!';
@@ -336,54 +307,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get enterServerUrlHint => 'ej. http://127.0.0.1:9010';
 
   @override
-  String get enterHaWebhookUrlHint =>
-      'URL opcional del webhook de Home Assistant';
-
-  @override
   String get invalidUrlError => 'Por favor introduce una URL válida';
 
   @override
   String get requiredField => 'Este campo es obligatorio';
 
   @override
-  String get haSettingsDescription =>
-      'Configura las URLs de webhook de Home Assistant para cada hogar. Esto es opcional y solo se necesita si quieres recibir notificaciones de tareas en Home Assistant.';
-
-  @override
-  String get activeHouseHaWebhook => 'Webhook del Hogar Activo';
-
-  @override
-  String get haWebhookDescription =>
-      'URL del webhook para notificaciones de Home Assistant';
-
-  @override
-  String get haWebhookNote =>
-      'Nota: Las URLs de webhook se almacenan localmente y no se sincronizan entre dispositivos.';
-
-  @override
-  String get seasonFilter => 'Filtro por Temporada';
-
-  @override
-  String get allSeasons => 'Todas las Temporadas';
-
-  @override
-  String get seasonFilterAll => 'Todas';
-
-  @override
-  String get seasonFilterSpring => 'Primavera';
-
-  @override
-  String get seasonFilterSummer => 'Verano';
-
-  @override
-  String get seasonFilterAutumn => 'Otoño';
-
-  @override
-  String get seasonFilterWinter => 'Invierno';
-
-  @override
   String pastDeadline(int days) {
-    return '!! ${days}d pasado max';
+    return '$days d fuera de plazo';
   }
 
   @override
@@ -505,9 +436,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get critical => 'Criticas';
 
   @override
-  String get totalChores => 'Total de tareas';
-
-  @override
   String get filterAll => 'Todas';
 
   @override
@@ -528,9 +456,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get addFirstChore => 'Anadir primera tarea';
-
-  @override
-  String get configureHouse => 'Configurar hogar';
 
   @override
   String get gettingStartedAddChoreTitle => 'Crea tareas practicas';
@@ -572,4 +497,638 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get completedBy => 'Completado por';
+
+  @override
+  String get complete => 'Completar';
+
+  @override
+  String get undo => 'Deshacer';
+
+  @override
+  String get completionUndone => 'Finalización deshecha.';
+
+  @override
+  String get unassigned => 'Sin asignar';
+
+  @override
+  String get noPermission => 'No tienes permiso para hacer esto.';
+
+  @override
+  String get photoTooLarge => 'La foto es demasiado grande para el servidor.';
+
+  @override
+  String get sessionExpired => 'Tu sesión ha caducado. Inicia sesión de nuevo.';
+
+  @override
+  String get connectionProblem =>
+      'No se pudo actualizar. Se muestra la última lista conocida.';
+
+  @override
+  String get quickComplete => 'Completar rápido';
+
+  @override
+  String get taskActions => 'Acciones de la tarea';
+
+  @override
+  String get cleaner => 'Limpiador';
+
+  @override
+  String get cleanerSubtitle =>
+      'Solo puede ver y completar tareas marcadas para limpieza';
+
+  @override
+  String get allSeasonsOption => 'Todo el año';
+
+  @override
+  String outOfSeasonTitle(int count) {
+    return 'Fuera de temporada ($count)';
+  }
+
+  @override
+  String get outOfSeasonBody =>
+      'Estas tareas vuelven cuando empieza su temporada.';
+
+  @override
+  String get outOfSeasonHint =>
+      'Esta tarea queda en pausa hasta que empiece la temporada elegida. La encontrarás al final del panel.';
+
+  @override
+  String get appMenu => 'Menú';
+
+  @override
+  String get appSettings => 'Ajustes de la app';
+
+  @override
+  String get dashboardPreferences => 'Preferencias del panel';
+
+  @override
+  String get taskHistory => 'Historial de tareas';
+
+  @override
+  String get roomsTitle => 'Habitaciones y zonas';
+
+  @override
+  String get installApp => 'Instalar app';
+
+  @override
+  String get allRooms => 'Todas';
+
+  @override
+  String get noCleanerTasksTitle => 'Aún no hay tareas de limpieza';
+
+  @override
+  String get noCleanerTasksBody =>
+      'Un miembro del hogar puede añadir tareas a esta lista activando la opción de limpieza.';
+
+  @override
+  String get celebration1 => '¡Buen trabajo! Una tarea menos.';
+
+  @override
+  String get templateTitle => 'Empezar con una plantilla';
+
+  @override
+  String get templateLabel => 'Tareas habituales';
+
+  @override
+  String get showInCleanerList => 'Mostrar en la lista de limpieza';
+
+  @override
+  String get showInCleanerListBody =>
+      'El personal de limpieza puede ver y completar esta tarea.';
+
+  @override
+  String get noRoomsYet =>
+      'Aún no hay habitaciones. Puedes añadirlas desde el menú.';
+
+  @override
+  String get assignToRooms => 'Asignar a habitaciones';
+
+  @override
+  String get assignToRoomsEdit =>
+      'Si eliges varias habitaciones, se actualiza esta tarea y se crean copias independientes para las demás.';
+
+  @override
+  String get assignToRoomsNew =>
+      'Si eliges varias habitaciones, se crea una tarea independiente para cada una.';
+
+  @override
+  String get noRoom => 'Sin habitación';
+
+  @override
+  String get invalidNumber => 'Introduce 1 o más';
+
+  @override
+  String get deadlineBeforeInterval => 'Debe ser al menos el intervalo';
+
+  @override
+  String get takePhoto => 'Hacer foto';
+
+  @override
+  String get chooseFromGallery => 'Elegir de la galería';
+
+  @override
+  String get before => 'Antes';
+
+  @override
+  String get after => 'Después';
+
+  @override
+  String get noCompletedTasks => 'Aún no hay tareas completadas.';
+
+  @override
+  String get deletedTask => 'Tarea eliminada';
+
+  @override
+  String completedByLine(String date, String name) {
+    return '$date por $name';
+  }
+
+  @override
+  String get hidePassword => 'Ocultar contraseña';
+
+  @override
+  String get showPassword => 'Mostrar contraseña';
+
+  @override
+  String get connectTitle => 'Conéctate al servidor de tu hogar';
+
+  @override
+  String get connectBody =>
+      'Introduce la dirección de tu servidor una sola vez. Si no la sabes, pregunta a quien lo instaló.';
+
+  @override
+  String get connectButton => 'Configurar servidor';
+
+  @override
+  String get switchHouse => 'Cambiar de casa';
+
+  @override
+  String get addHouse => 'Añadir casa';
+
+  @override
+  String get editHouse => 'Editar casa';
+
+  @override
+  String get housesHint => 'Toca una casa para activarla.';
+
+  @override
+  String get saveAnyway => 'Guardar igualmente';
+
+  @override
+  String get serverNotVerifiedTitle => 'Servidor no encontrado';
+
+  @override
+  String get serverNotVerified =>
+      'Ningún servidor de Household Chores responde en esta dirección. Comprueba la dirección, el puerto y que este dispositivo esté en la misma red.';
+
+  @override
+  String get settingsSaved => 'Ajustes guardados.';
+
+  @override
+  String get mobileReminders => 'Recordatorios móviles';
+
+  @override
+  String get mobileRemindersBody =>
+      'Los recordatorios se programan en cada teléfono, hasta 30 días antes. Abre la app para mantenerlos al día.';
+
+  @override
+  String get enableMobileNotifications => 'Activar notificaciones móviles';
+
+  @override
+  String get onlyNotifyAssigned => 'Avisar solo a la persona asignada';
+
+  @override
+  String get dailyReminderTime => 'Hora del recordatorio diario';
+
+  @override
+  String get showCompleteAction => 'Mostrar botón Completar';
+
+  @override
+  String get showCompleteActionBody =>
+      'Completa una tarea desde la notificación.';
+
+  @override
+  String get reminderTriggers => 'Cuándo recordar';
+
+  @override
+  String get triggerOverdue => 'Atrasada o nunca completada';
+
+  @override
+  String get triggerCritical => 'Pasada la fecha límite';
+
+  @override
+  String get escalationAndQuiet => 'Urgencia y horas de silencio';
+
+  @override
+  String get quietHours => 'Horas de silencio';
+
+  @override
+  String get quietFrom => 'Desde';
+
+  @override
+  String get quietUntil => 'Hasta';
+
+  @override
+  String get escalateAfter => 'Urgente tras días de retraso';
+
+  @override
+  String get haDigestBody =>
+      'Envía cada día la lista de tareas pendientes a un webhook de Home Assistant.';
+
+  @override
+  String get enableHaDigest => 'Activar resumen diario';
+
+  @override
+  String get haWebhookUrl => 'URL del webhook de Home Assistant';
+
+  @override
+  String get appearance => 'Apariencia';
+
+  @override
+  String get themeSystem => 'Sistema';
+
+  @override
+  String get themeLight => 'Claro';
+
+  @override
+  String get themeDark => 'Oscuro';
+
+  @override
+  String get fasterCheckins => 'Registro rápido';
+
+  @override
+  String get showQuickComplete => 'Mostrar botones de completar rápido';
+
+  @override
+  String get showQuickCompleteBody =>
+      'Añade un botón a cada tarea para completarla con un toque.';
+
+  @override
+  String get microCelebrations => 'Mini celebraciones';
+
+  @override
+  String get microCelebrationsBody =>
+      'Un mensaje más alegre y una vibración corta al completar.';
+
+  @override
+  String get defaultFocus => 'Filtro predeterminado';
+
+  @override
+  String get defaultFocusBody => 'Elige el filtro con el que se abre el panel.';
+
+  @override
+  String get addRoom => 'Añadir habitación';
+
+  @override
+  String get editRoom => 'Editar habitación';
+
+  @override
+  String get roomName => 'Nombre de la habitación';
+
+  @override
+  String get roomNameHint => 'Cocina, Baño, Dormitorio...';
+
+  @override
+  String get roomPicture => 'Icono de la habitación';
+
+  @override
+  String get duplicateRoom => 'Duplicar habitación';
+
+  @override
+  String get duplicateRoomTitle => 'Duplicar habitación y tareas';
+
+  @override
+  String get newRoomName => 'Nombre de la nueva habitación';
+
+  @override
+  String roomCopyName(String name) {
+    return '$name copia';
+  }
+
+  @override
+  String get duplicate => 'Duplicar';
+
+  @override
+  String get deleteRoomTitle => '¿Eliminar habitación?';
+
+  @override
+  String deleteRoomBody(String name) {
+    return '¿Eliminar $name? Sus tareas se conservan, pero sin habitación.';
+  }
+
+  @override
+  String get suggestedChores => 'Tareas sugeridas';
+
+  @override
+  String suggestedChoresFor(String name) {
+    return 'Tareas sugeridas para $name';
+  }
+
+  @override
+  String get addSelected => 'Añadir selección';
+
+  @override
+  String suggestionsAdded(int count) {
+    return '$count tareas añadidas.';
+  }
+
+  @override
+  String get addChoreHere => 'Añadir tarea aquí';
+
+  @override
+  String roomChoreCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tareas',
+      one: '1 tarea',
+      zero: 'Sin tareas',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get createFirstRoom => 'Crea tu primera habitación';
+
+  @override
+  String get createFirstRoomBody =>
+      'Las habitaciones te permiten centrarte en una zona y recibir sugerencias.';
+
+  @override
+  String get reminderChannelName => 'Tareas pendientes';
+
+  @override
+  String get reminderChannelDescription =>
+      'Recordatorios de tareas que necesitan atención.';
+
+  @override
+  String reminderDueToday(String title) {
+    return 'Para hoy: $title';
+  }
+
+  @override
+  String reminderOverdue(String title) {
+    return 'Atrasada: $title';
+  }
+
+  @override
+  String reminderUrgent(String title) {
+    return 'Urgente: $title';
+  }
+
+  @override
+  String reminderCritical(String title) {
+    return 'Fuera de plazo: $title';
+  }
+
+  @override
+  String reminderNeverCompleted(String title) {
+    return 'Aún sin hacer: $title';
+  }
+
+  @override
+  String reminderAssignee(String name) {
+    return 'Asignada a: $name';
+  }
+
+  @override
+  String get installHeadline => 'Pon Household Chores en tu pantalla de inicio';
+
+  @override
+  String get installIntro =>
+      'Instala la app web desde el navegador o descarga la app de Android desde tu servidor.';
+
+  @override
+  String get installOpenPage => 'Abrir página de instalación';
+
+  @override
+  String get installDownloadApk => 'Descargar APK';
+
+  @override
+  String get installWebTitle => 'App web';
+
+  @override
+  String get installWebBody =>
+      'Abre esta página en el navegador y pulsa Instalar, o elige Añadir a pantalla de inicio en el menú.';
+
+  @override
+  String get installApkTitle => 'App de Android';
+
+  @override
+  String get installApkBody =>
+      'Necesaria para los recordatorios en Android. El teléfono puede pedirte permiso para instalar desde el navegador.';
+
+  @override
+  String get installIosTitle => 'iPhone y iPad';
+
+  @override
+  String get installIosBody =>
+      'Abre la página en Safari, pulsa Compartir y luego Añadir a pantalla de inicio.';
+
+  @override
+  String get installHttpsTitle => 'HTTPS recomendado';
+
+  @override
+  String get installHttpsBody =>
+      'Los navegadores solo ofrecen el botón de instalar con HTTPS.';
+
+  @override
+  String get libraryFloor => 'Limpiar el suelo';
+
+  @override
+  String get libraryFloorBody => 'Aspirar, barrer o fregar.';
+
+  @override
+  String get libraryWindows => 'Limpiar ventanas';
+
+  @override
+  String get libraryWindowsBody => 'Cristales, alféizar y huellas.';
+
+  @override
+  String get libraryDust => 'Quitar el polvo';
+
+  @override
+  String get libraryDustBody => 'Estantes, lámparas y otras superficies.';
+
+  @override
+  String get libraryTrash => 'Vaciar la papelera';
+
+  @override
+  String get libraryTrashBody => 'Vaciar y cambiar la bolsa.';
+
+  @override
+  String get libraryTidy => 'Ordenar';
+
+  @override
+  String get libraryTidyBody => 'Devolver las cosas a su sitio.';
+
+  @override
+  String get libraryToilet => 'Limpiar el inodoro';
+
+  @override
+  String get libraryToiletBody => 'Taza, asiento, exterior y suelo.';
+
+  @override
+  String get librarySinkMirror => 'Limpiar lavabo y espejo';
+
+  @override
+  String get librarySinkMirrorBody => 'Lavabo, grifo, espejo y manchas.';
+
+  @override
+  String get libraryCounters => 'Limpiar encimera y placa';
+
+  @override
+  String get libraryCountersBody => 'Quitar migas y manchas.';
+
+  @override
+  String get libraryFridge => 'Limpiar la nevera';
+
+  @override
+  String get libraryFridgeBody => 'Tirar comida vieja y limpiar manchas.';
+
+  @override
+  String get libraryBedding => 'Cambiar la ropa de cama';
+
+  @override
+  String get libraryBeddingBody => 'Sábanas y fundas de almohada.';
+
+  @override
+  String get libraryKitchenReset => 'Recoger la cocina';
+
+  @override
+  String get libraryKitchenResetBody =>
+      'Despejar la encimera, cargar platos y limpiar.';
+
+  @override
+  String get libraryBathroom => 'Limpiar el baño';
+
+  @override
+  String get libraryBathroomBody => 'Inodoro, lavabo, espejo y superficies.';
+
+  @override
+  String get libraryLaundry => 'Hacer la colada';
+
+  @override
+  String get libraryLaundryBody => 'Lavar, secar, doblar y guardar.';
+
+  @override
+  String get libraryBins => 'Sacar la basura y el reciclaje';
+
+  @override
+  String get libraryBinsBody => 'Vaciar papeleras y sacar los contenedores.';
+
+  @override
+  String get libraryGuests => 'Preparar la casa para visitas';
+
+  @override
+  String get libraryGuestsBody => 'Ordenar entrada, baño, cocina y desorden.';
+
+  @override
+  String get roomKindRoom => 'Habitación';
+
+  @override
+  String get roomKindKitchen => 'Cocina';
+
+  @override
+  String get roomKindBathroom => 'Baño';
+
+  @override
+  String get roomKindToilet => 'Aseo';
+
+  @override
+  String get roomKindBedroom => 'Dormitorio';
+
+  @override
+  String get roomKindDressing => 'Vestidor';
+
+  @override
+  String get roomKindLiving => 'Salón';
+
+  @override
+  String get roomKindDining => 'Comedor';
+
+  @override
+  String get roomKindHallway => 'Pasillo';
+
+  @override
+  String get roomKindGarden => 'Jardín';
+
+  @override
+  String get roomKindLaundry => 'Lavadero';
+
+  @override
+  String get roomKindUtility => 'Cuarto de servicio';
+
+  @override
+  String get roomKindPantry => 'Despensa';
+
+  @override
+  String get roomKindGarage => 'Garaje';
+
+  @override
+  String get roomKindOffice => 'Oficina';
+
+  @override
+  String get roomKindAttic => 'Desván';
+
+  @override
+  String get roomKindBasement => 'Sótano';
+
+  @override
+  String get roomKindStorage => 'Trastero';
+
+  @override
+  String everyDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count días',
+      one: 'Cada día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String everyWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count semanas',
+      one: 'Cada semana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String everyMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count meses',
+      one: 'Cada mes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String everyQuarters(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count trimestres',
+      one: 'Cada trimestre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String everyYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count años',
+      one: 'Cada año',
+    );
+    return '$_temp0';
+  }
 }

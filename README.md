@@ -47,7 +47,9 @@ Your data stays on your own server. There are no subscriptions and no required c
 - Add season-specific interval overrides that apply automatically from the current date.
 - Complete chores for yourself or on behalf of another household member.
 - Add notes and before/after photos when completing a chore.
-- Use optional quick-complete buttons for fast check-ins.
+- Use optional quick-complete buttons for fast check-ins, with Undo.
+- Stay signed in on each device, with a separate login per house.
+- Keep seasonal chores out of the way until their season starts.
 - Configure dashboard preferences, including default focus filter and completion feedback.
 - View completion history per chore.
 - Manage users from inside the app once an admin user exists.
@@ -66,7 +68,7 @@ The project has two services:
 | PocketBase backend | Stores users, chores, settings, history, and photos | http://localhost:9010 |
 | Flutter web app | The web interface you use in your browser | http://localhost:9011 |
 
-When you open the web app on another device, it automatically connects to the backend on the same machine at port `9010`. For example, if the web app is `http://192.168.1.20:9011`, it talks to `http://192.168.1.20:9010`.
+When you open the web app on another device, it uses the same address for the API: nginx forwards `/api/` to PocketBase. For example, `http://192.168.1.20:9011` works without exposing port `9010` to that device. Only `localhost:9011` talks to port `9010` directly.
 
 If you use an HTTPS proxy, override the backend URL in `frontend/web/config.js` before rebuilding the web container.
 
@@ -655,7 +657,7 @@ frontend/build/app/outputs/flutter-apk/
 For a signed release, use the project release script from the repo root:
 
 ```powershell
-.\release.ps1 -Version 1.1.0
+.\release.ps1 -Version 1.2.0
 ```
 
 The release script also copies the APK to:
@@ -671,6 +673,29 @@ docker compose up -d --build web
 ```
 
 Users can then download it from the install page without installing Flutter.
+
+### Sign APKs With Your Own Key
+
+Android only updates an installed app when the new APK is signed with the same key. Without your own key, every clean Docker build uses a new debug key, and phones show "App not installed" until the old app is removed.
+
+Create a key once, from `frontend/android`:
+
+```powershell
+keytool -genkeypair -v -keystore householdchores.jks -alias householdchores -keyalg RSA -keysize 2048 -validity 10000
+```
+
+`keytool` is part of Java. Android Studio ships it in its `jbr/bin` folder.
+
+Then create `frontend/android/key.properties`:
+
+```properties
+storeFile=householdchores.jks
+storePassword=your-password
+keyAlias=householdchores
+keyPassword=your-password
+```
+
+Copy both files to the same folder on every machine that builds the app, including the server. Git ignores them, and the final Docker images do not contain them. Keep a backup: without the key, you cannot update installed apps. Phones need one last reinstall when you switch to this key.
 
 ### Install on Android
 
@@ -745,8 +770,10 @@ flutter test
 The test suite currently covers:
 
 - Chore model parsing and assignee behavior.
-- Chore scheduling interval behavior.
-- Dashboard preference persistence.
+- Due dates, deadlines, month ends, and daylight saving changes.
+- Reminder planning, quiet hours, and assignee rules.
+- Refresh behavior, saved logins per server, and preferences.
+- The add-chore form and the chore card on a narrow screen.
 
 For a quick regression pass before a change is merged, run:
 
@@ -834,13 +861,16 @@ Check:
 - The app has synced chores after the settings changed.
 - The chore is due, overdue, never completed, or critical according to your settings.
 
+Reminders are planned on the phone up to 30 days ahead, so they also arrive when the app is closed. Changes made by others are picked up the next time the app is opened. Android may deliver reminders a few minutes late to save battery.
+
 ### Home Assistant due reminders do not arrive
 
 Check:
 
 - The Home Assistant webhook URL is correct.
 - Due digest is enabled in **App settings**, or `HA_DUE_WEBHOOK_URL` is set.
-- `HA_ACTION_SECRET` is set if you use manual trigger or action links.
+- `HA_ACTION_SECRET` is set. The daily digest, the manual trigger, and action links all need it.
+- `TZ` is set, for example `TZ=Europe/Amsterdam`. Without it, the schedule uses UTC.
 - PocketBase was restarted after editing `backend/.env`.
 - There are chores that are actually due.
 

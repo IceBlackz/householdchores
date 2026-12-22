@@ -11,16 +11,12 @@ class House {
   /// PocketBase server URL.
   final String url;
 
-  /// Home Assistant webhook URL (optional).
-  final String? haWebhookUrl;
-
   /// Creates a House from a PocketBase record.
   factory House.fromRecord(RecordModel record) {
     return House(
       id: record.id,
       name: record.data['name'] as String,
       url: record.data['url'] as String,
-      haWebhookUrl: record.data['haWebhookUrl'] as String?,
     );
   }
 
@@ -30,22 +26,16 @@ class House {
       id: map['id'] as String,
       name: map['name'] as String,
       url: map['url'] as String,
-      haWebhookUrl: map['haWebhookUrl'] as String?,
     );
   }
 
   /// Converts a House to a map.
   Map<String, dynamic> toMap() {
-    return {'id': id, 'name': name, 'url': url, 'haWebhookUrl': haWebhookUrl};
+    return {'id': id, 'name': name, 'url': url};
   }
 
   /// Creates a new House.
-  const House({
-    required this.id,
-    required this.name,
-    required this.url,
-    this.haWebhookUrl,
-  });
+  const House({required this.id, required this.name, required this.url});
 
   /// Default local house URL.
   static const String defaultLocalHouseUrl = 'http://127.0.0.1:9010';

@@ -1,4 +1,4 @@
-package com.example.frontend
+package com.iceblackz.householdchores
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -23,11 +23,20 @@ class HouseProvider extends ChangeNotifier {
 
   static const String defaultLocalHouseName = 'Local';
 
-  HouseProvider() {
-    _loadHouses();
+  /// Cleans up a typed server address: adds http:// when the scheme is missing
+  /// and drops trailing slashes. Returns null when it is not a usable URL.
+  static String? normalizeUrl(String input) {
+    var value = input.trim().replaceAll(RegExp(r'/+$'), '');
+    if (value.isEmpty) return null;
+    if (!value.contains('://')) value = 'http://$value';
+    final uri = Uri.tryParse(value);
+    if (uri == null || uri.host.isEmpty) return null;
+    if (uri.scheme != 'http' && uri.scheme != 'https') return null;
+    return value;
   }
 
-  Future<void> _loadHouses() async {
+  /// Loads the saved houses. Await this before showing the first screen.
+  Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     final housesJson = prefs.getStringList(_housesStorageKey) ?? [];
     _activeHouseId = prefs.getString(_activeHouseIdStorageKey);
@@ -38,18 +47,17 @@ class HouseProvider extends ChangeNotifier {
       _houses.add(house);
     }
 
-    if (_activeHouseId == null || _activeHouseId == '') {
-      if (_houses.isEmpty) {
-        final defaultHouse = House(
+    if (_houses.isEmpty) {
+      _houses.add(
+        House(
           id: 'default',
           name: defaultLocalHouseName,
           url: defaultLocalHouseUrl,
-        );
-        _houses.add(defaultHouse);
-        _activeHouseId = defaultHouse.id;
-      } else if (!_houses.any((h) => h.id == _activeHouseId)) {
-        _activeHouseId = _houses.first.id;
-      }
+        ),
+      );
+    }
+    if (!_houses.any((h) => h.id == _activeHouseId)) {
+      _activeHouseId = _houses.first.id;
     }
 
     _applyActiveHouse();
@@ -87,11 +95,7 @@ class HouseProvider extends ChangeNotifier {
 
   /// Adds a new house and returns its generated ID so the caller
   /// can immediately switchHouse(newId).
-  Future<String> addHouse({
-    required String name,
-    required String url,
-    String? haWebhookUrl,
-  }) async {
+  Future<String> addHouse({required String name, required String url}) async {
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.isAbsolute) {
       throw ArgumentError('Invalid URL: $url');
@@ -101,12 +105,7 @@ class HouseProvider extends ChangeNotifier {
     }
 
     final newId = DateTime.now().millisecondsSinceEpoch.toString();
-    final newHouse = House(
-      id: newId,
-      name: name,
-      url: url,
-      haWebhookUrl: haWebhookUrl,
-    );
+    final newHouse = House(id: newId, name: name, url: url);
 
     _houses.add(newHouse);
     await _saveHouses();
@@ -114,12 +113,7 @@ class HouseProvider extends ChangeNotifier {
     return newId;
   }
 
-  Future<void> editHouse(
-    String houseId, {
-    String? name,
-    String? url,
-    String? haWebhookUrl,
-  }) async {
+  Future<void> editHouse(String houseId, {String? name, String? url}) async {
     final houseIndex = _houses.indexWhere((h) => h.id == houseId);
     if (houseIndex == -1) throw ArgumentError('House not found: $houseId');
 
@@ -140,7 +134,6 @@ class HouseProvider extends ChangeNotifier {
       id: house.id,
       name: name ?? house.name,
       url: url ?? house.url,
-      haWebhookUrl: haWebhookUrl ?? house.haWebhookUrl,
     );
 
     if (houseId == _activeHouseId) {

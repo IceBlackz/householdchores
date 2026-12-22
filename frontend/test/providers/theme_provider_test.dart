@@ -14,34 +14,31 @@ void main() {
       await provider.load();
 
       expect(provider.themeMode, ThemeMode.system);
-      expect(provider.followsSystem, isTrue);
     });
 
     test('persists dark mode override', () async {
       final provider = ThemeProvider();
       await provider.load();
 
-      await provider.setDarkMode(true);
+      await provider.setThemeMode(ThemeMode.dark);
 
       final nextProvider = ThemeProvider();
       await nextProvider.load();
 
       expect(nextProvider.themeMode, ThemeMode.dark);
-      expect(nextProvider.followsSystem, isFalse);
     });
 
     test('can return to system theme', () async {
       final provider = ThemeProvider();
       await provider.load();
-      await provider.setDarkMode(false);
+      await provider.setThemeMode(ThemeMode.light);
 
-      await provider.useSystemTheme();
+      await provider.setThemeMode(ThemeMode.system);
 
       final nextProvider = ThemeProvider();
       await nextProvider.load();
 
       expect(nextProvider.themeMode, ThemeMode.system);
-      expect(nextProvider.followsSystem, isTrue);
     });
   });
 }

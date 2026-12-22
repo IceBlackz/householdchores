@@ -1,65 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/theme_provider.dart';
+import 'settings_section.dart';
 
 class AppearanceSettingsSection extends StatelessWidget {
   const AppearanceSettingsSection({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final themeProvider = context.watch<ThemeProvider>();
-    final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 14),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                'Appearance',
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+    return SettingsSection(
+      title: l10n.appearance,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  icon: const Icon(Icons.brightness_auto_outlined),
+                  label: Text(l10n.themeSystem),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-              child: Text(
-                'Uses your phone or device theme by default. Switching here saves an override on this device.',
-                style: textTheme.bodySmall,
-              ),
-            ),
-            SwitchListTile(
-              secondary: Icon(
-                themeProvider.isDarkMode(context)
-                    ? Icons.dark_mode_outlined
-                    : Icons.light_mode_outlined,
-              ),
-              title: const Text('Dark mode'),
-              subtitle: Text(
-                themeProvider.followsSystem
-                    ? 'Following device settings'
-                    : 'Using a saved override',
-              ),
-              value: themeProvider.isDarkMode(context),
-              onChanged: themeProvider.setDarkMode,
-            ),
-            if (!themeProvider.followsSystem)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: themeProvider.useSystemTheme,
-                  icon: const Icon(Icons.phone_iphone_outlined),
-                  label: const Text('Use device setting'),
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  icon: const Icon(Icons.light_mode_outlined),
+                  label: Text(l10n.themeLight),
                 ),
-              ),
-          ],
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  icon: const Icon(Icons.dark_mode_outlined),
+                  label: Text(l10n.themeDark),
+                ),
+              ],
+              selected: {themeProvider.themeMode},
+              onSelectionChanged: (selection) =>
+                  themeProvider.setThemeMode(selection.first),
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 }

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/chore_history_entry.dart';
 import '../../models/chore_log.dart';
 import '../../services/chore_service.dart';
 import '../../services/pocketbase_service.dart';
+import '../../utils/error_text.dart';
+import '../../utils/labels.dart';
+import '../../widgets/history_photo.dart';
 import 'chore_history_screen.dart';
 
 class RecentHistoryScreen extends StatefulWidget {
@@ -16,7 +20,7 @@ class RecentHistoryScreen extends StatefulWidget {
 class _RecentHistoryScreenState extends State<RecentHistoryScreen> {
   List<ChoreHistoryEntry> _entries = [];
   bool _isLoading = true;
-  String? _error;
+  Object? _error;
 
   @override
   void initState() {
@@ -40,7 +44,7 @@ class _RecentHistoryScreenState extends State<RecentHistoryScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = e;
         _isLoading = false;
       });
     }
@@ -51,8 +55,9 @@ class _RecentHistoryScreenState extends State<RecentHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Task history')),
+      appBar: AppBar(title: Text(l10n.taskHistory)),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -62,15 +67,15 @@ class _RecentHistoryScreenState extends State<RecentHistoryScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(_error!, textAlign: TextAlign.center),
+                    Text(errorText(l10n, _error!), textAlign: TextAlign.center),
                     const SizedBox(height: 12),
-                    FilledButton(onPressed: _load, child: const Text('Retry')),
+                    FilledButton(onPressed: _load, child: Text(l10n.retry)),
                   ],
                 ),
               ),
             )
           : _entries.isEmpty
-          ? const Center(child: Text('No completed tasks yet.'))
+          ? Center(child: Text(l10n.noCompletedTasks))
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView.separated(
@@ -81,8 +86,8 @@ class _RecentHistoryScreenState extends State<RecentHistoryScreen> {
                   final entry = _entries[index];
                   final log = entry.log;
                   final chore = entry.chore;
-                  final title = chore?.title ?? 'Deleted task';
-                  final completedBy = log.completedByName ?? 'Unknown user';
+                  final title = chore?.title ?? l10n.deletedTask;
+                  final completedBy = log.completedByName ?? l10n.unknownUser;
 
                   return Card(
                     child: InkWell(
@@ -124,7 +129,10 @@ class _RecentHistoryScreenState extends State<RecentHistoryScreen> {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        '${_formatDate(log.created)} by $completedBy',
+                                        l10n.completedByLine(
+                                          dateTimeLabel(context, log.created),
+                                          completedBy,
+                                        ),
                                         style: Theme.of(
                                           context,
                                         ).textTheme.bodySmall,
@@ -148,20 +156,20 @@ class _RecentHistoryScreenState extends State<RecentHistoryScreen> {
                                 runSpacing: 10,
                                 children: [
                                   if (log.photoBeforeFilename != null)
-                                    _HistoryPhotoThumb(
+                                    HistoryPhoto(
                                       url: _photoUrl(
                                         log,
                                         log.photoBeforeFilename!,
                                       ),
-                                      label: 'Before',
+                                      label: l10n.before,
                                     ),
                                   if (log.photoAfterFilename != null)
-                                    _HistoryPhotoThumb(
+                                    HistoryPhoto(
                                       url: _photoUrl(
                                         log,
                                         log.photoAfterFilename!,
                                       ),
-                                      label: 'After',
+                                      label: l10n.after,
                                     ),
                                 ],
                               ),
@@ -174,60 +182,6 @@ class _RecentHistoryScreenState extends State<RecentHistoryScreen> {
                 },
               ),
             ),
-    );
-  }
-
-  String _formatDate(DateTime dt) {
-    final d = dt.toLocal();
-    return '${d.day} ${_monthName(d.month)} ${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-  }
-
-  String _monthName(int m) => const [
-    '',
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ][m];
-}
-
-class _HistoryPhotoThumb extends StatelessWidget {
-  const _HistoryPhotoThumb({required this.url, required this.label});
-
-  final String url;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.network(
-            url,
-            width: 76,
-            height: 76,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
-              width: 76,
-              height: 76,
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: const Icon(Icons.broken_image_outlined),
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
-      ],
     );
   }
 }

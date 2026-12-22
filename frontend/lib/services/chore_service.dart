@@ -49,18 +49,27 @@ class ChoreService {
   // Chore Logs
   // --------------------------------------------------------------------------
 
-  Future<Map<String, ChoreLog>> fetchLatestLogPerChore(
-    List<String> choreIds,
-  ) async {
-    if (choreIds.isEmpty) return {};
-    final filter = choreIds.map((id) => 'chore="$id"').join('||');
-    final records = await _pb
-        .collection(Collections.choreLogs)
-        .getFullList(filter: filter, sort: '-created');
-    final Map<String, ChoreLog> result = {};
+  /// Latest completion time per chore ID. Chores never completed are absent.
+  Future<Map<String, DateTime>> fetchLatestCompletions() async {
+    List<RecordModel> records;
+    try {
+      records = await _pb
+          .collection(Collections.choreLatestLogs)
+          .getFullList(batch: 1000, fields: 'chore,created');
+    } on ClientException catch (e) {
+      if (e.statusCode != 404) rethrow;
+      // Servers before 1.2 have no latest-log view.
+      records = await _pb
+          .collection(Collections.choreLogs)
+          .getFullList(batch: 1000, sort: '-created', fields: 'chore,created');
+    }
+
+    final result = <String, DateTime>{};
     for (final record in records) {
-      final choreId = record.getStringValue('chore');
-      result.putIfAbsent(choreId, () => ChoreLog.fromRecord(record));
+      result.putIfAbsent(
+        record.getStringValue('chore'),
+        () => DateTime.parse(record.getStringValue('created')),
+      );
     }
     return result;
   }
@@ -102,12 +111,14 @@ class ChoreService {
 
   /// [completedBy] defaults to the logged-in user but can be overridden
   /// to mark a chore done on behalf of another household member.
-  Future<void> completeChore(
+  /// Returns the ID of the new log, which [deleteLog] can undo.
+  Future<String> completeChore(
     String choreId, {
     String? completedBy,
     XFile? photoBefore,
     XFile? photoAfter,
     String notes = '',
+    bool clearOneTimeAssignee = true,
   }) async {
     final body = <String, dynamic>{
       'chore': choreId,
@@ -137,17 +148,21 @@ class ChoreService {
       );
     }
 
-    await _pb
+    final log = await _pb
         .collection(Collections.choreLogs)
         .create(body: body, files: files);
     final currentUser = _pb.authStore.record;
     final isCleaner =
         currentUser != null && AppUser.fromRecord(currentUser).hasCleanerRole;
-    if (!isCleaner) {
-      await _pb
-          .collection(Collections.chores)
-          .update(choreId, body: {'onetimeonly_assignee': ''});
+    // Servers from 1.2 do this themselves; older ones rely on the app.
+    if (clearOneTimeAssignee && !isCleaner) {
+      await updateChore(choreId, {'onetimeonly_assignee': ''});
     }
+    return log.id;
+  }
+
+  Future<void> deleteLog(String logId) async {
+    await _pb.collection(Collections.choreLogs).delete(logId);
   }
 
   // --------------------------------------------------------------------------

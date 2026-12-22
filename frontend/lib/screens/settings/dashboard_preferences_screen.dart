@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/dashboard_preferences.dart';
 import '../../services/dashboard_preferences_service.dart';
 import '../../widgets/appearance_settings_section.dart';
+import '../../widgets/settings_section.dart';
 
+/// Preferences of this device. Every change is saved immediately.
 class DashboardPreferencesScreen extends StatefulWidget {
   const DashboardPreferencesScreen({super.key});
 
@@ -14,9 +17,7 @@ class DashboardPreferencesScreen extends StatefulWidget {
 class _DashboardPreferencesScreenState
     extends State<DashboardPreferencesScreen> {
   final _service = DashboardPreferencesService();
-  DashboardPreferences _preferences = const DashboardPreferences();
-  bool _isLoading = true;
-  bool _isSaving = false;
+  DashboardPreferences? _preferences;
 
   @override
   void initState() {
@@ -26,150 +27,76 @@ class _DashboardPreferencesScreenState
 
   Future<void> _load() async {
     final preferences = await _service.load();
-    if (!mounted) return;
-    setState(() {
-      _preferences = preferences;
-      _isLoading = false;
-    });
+    if (mounted) setState(() => _preferences = preferences);
   }
 
-  Future<void> _save() async {
-    setState(() => _isSaving = true);
-    await _service.save(_preferences);
-    if (!mounted) return;
-    setState(() => _isSaving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Dashboard preferences saved.'),
-        backgroundColor: Colors.green,
-      ),
-    );
+  void _update(DashboardPreferences preferences) {
+    setState(() => _preferences = preferences);
+    _service.save(preferences);
   }
 
-  String _filterLabel(String filter) {
-    switch (filter) {
-      case DashboardPreferences.defaultFilterMine:
-        return 'Mine';
-      case DashboardPreferences.defaultFilterAttention:
-        return 'Attention';
-      case DashboardPreferences.defaultFilterCritical:
-        return 'Critical';
-      default:
-        return 'All';
-    }
-  }
+  String _filterLabel(AppLocalizations l10n, String filter) => switch (filter) {
+    DashboardPreferences.defaultFilterMine => l10n.filterMine,
+    DashboardPreferences.defaultFilterAttention => l10n.filterNeedsAttention,
+    DashboardPreferences.defaultFilterCritical => l10n.filterCritical,
+    _ => l10n.filterAll,
+  };
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final preferences = _preferences;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard preferences'),
-        actions: [
-          IconButton(
-            tooltip: 'Save',
-            onPressed: _isLoading || _isSaving ? null : _save,
-            icon: _isSaving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.save_outlined),
-          ),
-        ],
-      ),
-      body: _isLoading
+      appBar: AppBar(title: Text(l10n.dashboardPreferences)),
+      body: preferences == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 const AppearanceSettingsSection(),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            'Faster check-ins',
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                        SwitchListTile(
-                          title: const Text('Show quick-complete buttons'),
-                          subtitle: const Text(
-                            'Adds a check button on each chore for one-tap completion as you.',
-                          ),
-                          value: _preferences.quickCompleteEnabled,
-                          onChanged: (value) => setState(() {
-                            _preferences = _preferences.copyWith(
-                              quickCompleteEnabled: value,
-                            );
-                          }),
-                        ),
-                        SwitchListTile(
-                          title: const Text('Micro-celebrations'),
-                          subtitle: const Text(
-                            'Shows a warmer success message and haptic tap after completion.',
-                          ),
-                          value: _preferences.celebrationsEnabled,
-                          onChanged: (value) => setState(() {
-                            _preferences = _preferences.copyWith(
-                              celebrationsEnabled: value,
-                            );
-                          }),
-                        ),
-                      ],
+                SettingsSection(
+                  title: l10n.fasterCheckins,
+                  children: [
+                    SwitchListTile(
+                      title: Text(l10n.showQuickComplete),
+                      subtitle: Text(l10n.showQuickCompleteBody),
+                      value: preferences.quickCompleteEnabled,
+                      onChanged: (value) => _update(
+                        preferences.copyWith(quickCompleteEnabled: value),
+                      ),
                     ),
-                  ),
+                    SwitchListTile(
+                      title: Text(l10n.microCelebrations),
+                      subtitle: Text(l10n.microCelebrationsBody),
+                      value: preferences.celebrationsEnabled,
+                      onChanged: (value) => _update(
+                        preferences.copyWith(celebrationsEnabled: value),
+                      ),
+                    ),
+                  ],
                 ),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            'Default focus',
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(12, 4, 12, 8),
-                          child: Text(
-                            'Choose the dashboard filter you want to start on.',
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                          child: SegmentedButton<String>(
-                            segments: DashboardPreferences.defaultFilters
-                                .map(
-                                  (filter) => ButtonSegment(
-                                    value: filter,
-                                    label: Text(_filterLabel(filter)),
-                                  ),
-                                )
-                                .toList(),
-                            selected: {_preferences.defaultFilter},
-                            onSelectionChanged: (selection) {
-                              setState(() {
-                                _preferences = _preferences.copyWith(
-                                  defaultFilter: selection.first,
-                                );
-                              });
-                            },
-                          ),
-                        ),
-                      ],
+                SettingsSection(
+                  title: l10n.defaultFocus,
+                  subtitle: l10n.defaultFocusBody,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final filter
+                              in DashboardPreferences.defaultFilters)
+                            ChoiceChip(
+                              label: Text(_filterLabel(l10n, filter)),
+                              selected: preferences.defaultFilter == filter,
+                              onSelected: (_) => _update(
+                                preferences.copyWith(defaultFilter: filter),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/room.dart';
-import '../../models/room_chore_suggestion.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/chore_presets.dart';
 import '../../services/chore_service.dart';
+import '../../utils/error_text.dart';
+import '../../utils/labels.dart';
 import '../../utils/room_icons.dart';
 import '../add_chore/add_chore_screen.dart';
 
@@ -15,8 +18,9 @@ class RoomsScreen extends StatefulWidget {
 
 class _RoomsScreenState extends State<RoomsScreen> {
   List<Room> _rooms = [];
+  Map<String, int> _choreCounts = {};
   bool _isLoading = true;
-  String? _error;
+  Object? _error;
 
   @override
   void initState() {
@@ -26,26 +30,55 @@ class _RoomsScreenState extends State<RoomsScreen> {
 
   Future<void> _loadRooms() async {
     setState(() {
-      _isLoading = true;
+      _isLoading = _rooms.isEmpty;
       _error = null;
     });
     try {
-      final rooms = await context.read<ChoreService>().fetchRooms();
+      final service = context.read<ChoreService>();
+      final rooms = await service.fetchRooms();
+      final chores = await service.fetchChores();
       if (!mounted) return;
+      final counts = <String, int>{};
+      for (final chore in chores) {
+        final roomId = chore.room?.id;
+        if (roomId != null) counts[roomId] = (counts[roomId] ?? 0) + 1;
+      }
       setState(() {
         _rooms = rooms;
+        _choreCounts = counts;
         _isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = e;
         _isLoading = false;
       });
     }
   }
 
+  /// Runs a change, reloads the list, and reports failures such as a room name
+  /// that is already in use.
+  Future<bool> _apply(Future<void> Function() change) async {
+    try {
+      await change();
+    } catch (e) {
+      if (!mounted) return false;
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.failedToSave(errorText(l10n, e))),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+      return false;
+    }
+    if (mounted) await _loadRooms();
+    return true;
+  }
+
   Future<void> _showRoomDialog({Room? room}) async {
+    final l10n = AppLocalizations.of(context)!;
     final service = context.read<ChoreService>();
     final nameController = TextEditingController(text: room?.name ?? '');
     var selectedIconKey = room?.icon.isNotEmpty == true ? room!.icon : 'room';
@@ -55,7 +88,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(isEditing ? 'Edit room' : 'Add room'),
+          title: Text(isEditing ? l10n.editRoom : l10n.addRoom),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
@@ -66,14 +99,17 @@ class _RoomsScreenState extends State<RoomsScreen> {
                   TextField(
                     controller: nameController,
                     autofocus: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Room name',
-                      hintText: 'Kitchen, Toilet, Bedroom...',
+                    maxLength: 80,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: l10n.roomName,
+                      hintText: l10n.roomNameHint,
+                      counterText: '',
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Room picture',
+                    l10n.roomPicture,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 8),
@@ -84,7 +120,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
                       final selected = option.key == selectedIconKey;
                       return ChoiceChip(
                         avatar: Icon(option.icon, size: 18),
-                        label: Text(option.label),
+                        label: Text(option.label(l10n)),
                         selected: selected,
                         onSelected: (_) => setDialogState(() {
                           selectedIconKey = option.key;
@@ -99,11 +135,11 @@ class _RoomsScreenState extends State<RoomsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Save'),
+              child: Text(l10n.save),
             ),
           ],
         ),
@@ -114,82 +150,83 @@ class _RoomsScreenState extends State<RoomsScreen> {
     final name = nameController.text.trim();
     if (name.isEmpty) return;
 
-    if (isEditing) {
-      await service.updateRoom(room.id, name: name, icon: selectedIconKey);
-    } else {
-      await service.createRoom(name: name, icon: selectedIconKey);
-    }
-    await _loadRooms();
+    await _apply(
+      () => isEditing
+          ? service.updateRoom(room.id, name: name, icon: selectedIconKey)
+          : service.createRoom(name: name, icon: selectedIconKey),
+    );
   }
 
   Future<void> _duplicateRoom(Room room) async {
+    final l10n = AppLocalizations.of(context)!;
     final service = context.read<ChoreService>();
-    final controller = TextEditingController(text: '${room.name} copy');
+    final controller = TextEditingController(
+      text: l10n.roomCopyName(room.name),
+    );
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Duplicate room and tasks'),
+        title: Text(l10n.duplicateRoomTitle),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'New room name'),
+          decoration: InputDecoration(labelText: l10n.newRoomName),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Duplicate'),
+            child: Text(l10n.duplicate),
           ),
         ],
       ),
     );
     if (confirmed != true || controller.text.trim().isEmpty) return;
 
-    await service.duplicateRoomWithChores(room, controller.text.trim());
-    await _loadRooms();
+    await _apply(
+      () => service.duplicateRoomWithChores(room, controller.text.trim()),
+    );
   }
 
   Future<void> _deleteRoom(Room room) async {
+    final l10n = AppLocalizations.of(context)!;
     final service = context.read<ChoreService>();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete room?'),
-        content: Text(
-          'Delete ${room.name}? Existing chores will stay, but no longer belong to this room.',
-        ),
+        title: Text(l10n.deleteRoomTitle),
+        content: Text(l10n.deleteRoomBody(room.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Delete'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
     );
     if (confirmed != true) return;
-    await service.deleteRoom(room.id);
-    await _loadRooms();
+    await _apply(() => service.deleteRoom(room.id));
   }
 
   Future<void> _addSuggestions(Room room) async {
+    final l10n = AppLocalizations.of(context)!;
     final service = context.read<ChoreService>();
-    final suggestions = RoomChoreSuggestions.forRoomName(room.name);
-    final selectedIds = suggestions.map((s) => s.id).toSet();
+    final suggestions = ChorePresets.forRoom(room, l10n);
     final chosen = await showDialog<Set<String>>(
       context: context,
       builder: (ctx) {
-        final working = {...selectedIds};
+        final working = suggestions.map((s) => s.id).toSet();
         return StatefulBuilder(
           builder: (context, setState) => AlertDialog(
-            title: Text('Suggested chores for ${room.name}'),
+            title: Text(l10n.suggestedChoresFor(room.name)),
             content: SizedBox(
               width: double.maxFinite,
               child: ListView(
@@ -197,9 +234,13 @@ class _RoomsScreenState extends State<RoomsScreen> {
                 children: suggestions
                     .map(
                       (suggestion) => CheckboxListTile(
-                        title: Text(suggestion.prompt),
+                        title: Text(suggestion.title),
                         subtitle: Text(
-                          '${suggestion.title} every ${suggestion.desiredInterval} ${suggestion.intervalUnit}',
+                          everyIntervalLabel(
+                            l10n,
+                            suggestion.desiredInterval,
+                            suggestion.intervalUnit,
+                          ),
                         ),
                         value: working.contains(suggestion.id),
                         onChanged: (value) {
@@ -219,11 +260,11 @@ class _RoomsScreenState extends State<RoomsScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(null),
-                child: const Text('Cancel'),
+                child: Text(l10n.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(ctx).pop(working),
-                child: const Text('Add selected'),
+                child: Text(l10n.addSelected),
               ),
             ],
           ),
@@ -232,41 +273,35 @@ class _RoomsScreenState extends State<RoomsScreen> {
     );
 
     if (chosen == null || chosen.isEmpty) return;
-    for (final suggestion in suggestions.where((s) => chosen.contains(s.id))) {
-      await service.createChore(suggestion.toChoreBody(room.id));
-    }
-    if (!mounted) return;
+    final added = await _apply(() async {
+      for (final suggestion in suggestions) {
+        if (!chosen.contains(suggestion.id)) continue;
+        await service.createChore(suggestion.toChoreBody(room.id));
+      }
+    });
+    if (!added || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Added ${chosen.length} suggested chores.'),
-        backgroundColor: Colors.green,
-      ),
+      SnackBar(content: Text(l10n.suggestionsAdded(chosen.length))),
     );
   }
 
   Future<void> _addChore(Room room) async {
-    await Navigator.of(context).push<bool>(
+    final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => AddChoreScreen(initialRoomId: room.id)),
     );
+    if (saved == true && mounted) await _loadRooms();
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Rooms and focus zones'),
-        actions: [
-          IconButton(
-            onPressed: () => _showRoomDialog(),
-            icon: const Icon(Icons.add_home_work_outlined),
-            tooltip: 'Add room',
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(l10n.roomsTitle)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showRoomDialog(),
         icon: const Icon(Icons.add),
-        label: const Text('Add room'),
+        label: Text(l10n.addRoom),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -275,12 +310,9 @@ class _RoomsScreenState extends State<RoomsScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_error!, style: const TextStyle(color: Colors.red)),
+                  Text(errorText(l10n, _error!), textAlign: TextAlign.center),
                   const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: _loadRooms,
-                    child: const Text('Retry'),
-                  ),
+                  FilledButton(onPressed: _loadRooms, child: Text(l10n.retry)),
                 ],
               ),
             )
@@ -296,14 +328,14 @@ class _RoomsScreenState extends State<RoomsScreen> {
                   return Card(
                     child: ExpansionTile(
                       leading: CircleAvatar(
-                        backgroundColor: Colors.teal.shade50,
-                        child: Icon(
-                          _iconForRoom(room),
-                          color: Colors.teal.shade700,
-                        ),
+                        backgroundColor: colorScheme.primaryContainer,
+                        foregroundColor: colorScheme.onPrimaryContainer,
+                        child: Icon(iconForRoom(room)),
                       ),
                       title: Text(room.name),
-                      subtitle: const Text('Focus zone'),
+                      subtitle: Text(
+                        l10n.roomChoreCount(_choreCounts[room.id] ?? 0),
+                      ),
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       children: [
                         Wrap(
@@ -313,33 +345,30 @@ class _RoomsScreenState extends State<RoomsScreen> {
                             FilledButton.icon(
                               onPressed: () => _addChore(room),
                               icon: const Icon(Icons.add_task),
-                              label: const Text('Add chore here'),
+                              label: Text(l10n.addChoreHere),
                             ),
                             OutlinedButton.icon(
                               onPressed: () => _addSuggestions(room),
                               icon: const Icon(Icons.lightbulb_outline),
-                              label: const Text('Suggested chores'),
+                              label: Text(l10n.suggestedChores),
                             ),
                             OutlinedButton.icon(
                               onPressed: () => _duplicateRoom(room),
                               icon: const Icon(Icons.copy_all_outlined),
-                              label: const Text('Duplicate room'),
+                              label: Text(l10n.duplicateRoom),
                             ),
                             OutlinedButton.icon(
                               onPressed: () => _showRoomDialog(room: room),
                               icon: const Icon(Icons.edit),
-                              label: const Text('Edit'),
+                              label: Text(l10n.edit),
                             ),
                             TextButton.icon(
                               onPressed: () => _deleteRoom(room),
-                              icon: Icon(
-                                Icons.delete_outline,
-                                color: Colors.red.shade400,
+                              style: TextButton.styleFrom(
+                                foregroundColor: colorScheme.error,
                               ),
-                              label: Text(
-                                'Delete',
-                                style: TextStyle(color: Colors.red.shade400),
-                              ),
+                              icon: const Icon(Icons.delete_outline),
+                              label: Text(l10n.delete),
                             ),
                           ],
                         ),
@@ -351,8 +380,6 @@ class _RoomsScreenState extends State<RoomsScreen> {
             ),
     );
   }
-
-  IconData _iconForRoom(Room room) => iconForRoom(room);
 }
 
 class _EmptyRooms extends StatelessWidget {
@@ -362,6 +389,7 @@ class _EmptyRooms extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -371,25 +399,22 @@ class _EmptyRooms extends StatelessWidget {
             Icon(
               Icons.meeting_room_outlined,
               size: 52,
-              color: Colors.teal.shade700,
+              color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 12),
             Text(
-              'Create your first room',
+              l10n.createFirstRoom,
               style: Theme.of(
                 context,
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Rooms let you focus on one zone at a time and generate sensible chore suggestions.',
-              textAlign: TextAlign.center,
-            ),
+            Text(l10n.createFirstRoomBody, textAlign: TextAlign.center),
             const SizedBox(height: 18),
             FilledButton.icon(
               onPressed: onAddRoom,
               icon: const Icon(Icons.add_home_work_outlined),
-              label: const Text('Add room'),
+              label: Text(l10n.addRoom),
             ),
           ],
         ),

@@ -11,6 +11,17 @@
 //
 // Optional schedule override:
 //   HA_DUE_REMINDER_CRON=0 8 * * *
+//
+// The schedule and the "due today" calculation use the container time zone:
+//   TZ=Europe/Amsterdam
+
+if ($os.getenv("TZ")) {
+  try {
+    $app.cron().setTimezone(new Timezone($os.getenv("TZ")));
+  } catch (err) {
+    console.error("Invalid TZ, reminders use UTC:", err);
+  }
+}
 
 cronAdd("householdchores_due_reminders", $os.getenv("HA_DUE_REMINDER_CRON") || "0 8 * * *", function () {
   const secret = $os.getenv("HA_ACTION_SECRET");
@@ -48,12 +59,27 @@ routerAdd("POST", "/api/householdchores/reminders/send", function (e) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate());
   }
 
+  function localDate(date) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+  }
+
   function currentSeason(date) {
     const month = date.getMonth() + 1;
     if (month >= 3 && month <= 5) return "Spring";
     if (month >= 6 && month <= 8) return "Summer";
     if (month >= 9 && month <= 11) return "Autumn";
     return "Winter";
+  }
+
+  // Clamps to the last day of the month: 31 January + 1 month = 28 February.
+  function addMonths(date, months) {
+    const day = date.getDate();
+    date.setDate(1);
+    date.setMonth(date.getMonth() + months);
+    const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    date.setDate(Math.min(day, lastDay));
+    return date;
   }
 
   function addInterval(base, value, unit) {
@@ -63,14 +89,11 @@ routerAdd("POST", "/api/householdchores/reminders/send", function (e) {
         result.setDate(result.getDate() + value * 7);
         return result;
       case "months":
-        result.setMonth(result.getMonth() + value);
-        return result;
+        return addMonths(result, value);
       case "quarters":
-        result.setMonth(result.getMonth() + value * 3);
-        return result;
+        return addMonths(result, value * 3);
       case "years":
-        result.setFullYear(result.getFullYear() + value);
-        return result;
+        return addMonths(result, value * 12);
       default:
         result.setDate(result.getDate() + value);
         return result;
@@ -133,6 +156,7 @@ routerAdd("POST", "/api/householdchores/reminders/send", function (e) {
         source: "householdchores_due_reminder",
         choreId: choreId,
         completedBy: completedBy || "",
+        issuedAt: Date.now(),
       },
       secret,
       isNaN(ttlSeconds) || ttlSeconds <= 0 ? 259200 : ttlSeconds,
@@ -147,7 +171,8 @@ routerAdd("POST", "/api/householdchores/reminders/send", function (e) {
         "app_settings",
         'key = "notification_settings"',
       );
-      return record.get("value") || {};
+      // record.get() returns raw bytes for JSON fields, so parse the string.
+      return JSON.parse(record.getString("value") || "{}") || {};
     } catch (_) {
       return {};
     }
@@ -157,11 +182,14 @@ routerAdd("POST", "/api/householdchores/reminders/send", function (e) {
     const now = new Date();
     const today = startOfDay(now);
     const season = currentSeason(now);
-    const chores = $app.findRecordsByFilter("chores", "id != ''", "title", 500, 0);
+    const chores = $app.findRecordsByFilter("chores", "id != ''", "title", 0, 0);
     const items = [];
 
     for (let i = 0; i < chores.length; i++) {
       const chore = chores[i];
+      const choreSeason = chore.getString("season");
+      if (choreSeason && choreSeason !== "All" && choreSeason !== season) continue;
+
       const latestLog = latestLogForChore(chore.id);
       const intervalUnit = chore.getString("interval_unit") || "days";
       const desiredValue =
@@ -184,7 +212,7 @@ routerAdd("POST", "/api/householdchores/reminders/send", function (e) {
 
         daysOverdue = Math.max(
           0,
-          Math.floor((today.getTime() - dueDate.getTime()) / 86400000),
+          Math.round((today.getTime() - dueDate.getTime()) / 86400000),
         );
         status = maxDueDate < today ? "critical" : daysOverdue > 0 ? "overdue" : "due";
       }
@@ -201,8 +229,8 @@ routerAdd("POST", "/api/householdchores/reminders/send", function (e) {
         assignee_name: assigneeName(completedBy),
         status: status,
         days_overdue: daysOverdue,
-        due_date: dueDate ? dueDate.toISOString().slice(0, 10) : null,
-        max_due_date: maxDueDate ? maxDueDate.toISOString().slice(0, 10) : null,
+        due_date: dueDate ? localDate(dueDate) : null,
+        max_due_date: maxDueDate ? localDate(maxDueDate) : null,
         complete_url: completeUrl(chore.id, completedBy),
       });
     }
@@ -315,6 +343,29 @@ function completeFromReminderAction(e) {
     }
 
     const chore = $app.findRecordById("chores", claims.choreId);
+
+    // Links get opened twice (retries, link previews). If the chore was already
+    // completed after this reminder was sent, do not log it again.
+    const newer = $app.findRecordsByFilter(
+      "chore_logs",
+      "chore = {:chore} && created >= {:issued}",
+      "-created",
+      1,
+      0,
+      {
+        chore: claims.choreId,
+        issued: new Date(claims.issuedAt || Date.now()).toISOString().replace("T", " "),
+      },
+    );
+    if (newer.length > 0) {
+      return e.json(200, {
+        ok: true,
+        already_completed: true,
+        chore_id: claims.choreId,
+        title: chore.getString("title"),
+      });
+    }
+
     const collection = $app.findCollectionByNameOrId("chore_logs");
     const log = new Record(collection);
     log.set("chore", claims.choreId);
@@ -326,9 +377,8 @@ function completeFromReminderAction(e) {
       } catch (_) {}
     }
 
+    // The chore_logs hook clears the one-time assignee.
     $app.save(log);
-    chore.set("onetimeonly_assignee", "");
-    $app.save(chore);
 
     return e.json(200, {
       ok: true,

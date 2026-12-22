@@ -9,6 +9,8 @@ services:
     environment:
       ADMIN_EMAIL: "admin@example.com"
       ADMIN_PASSWORD: "change-this-password"
+      # Time zone for reminder times and due dates:
+      # TZ: "Europe/Amsterdam"
       # Optional Home Assistant integration:
       # HA_WEBHOOK_URL: "http://your-home-assistant:8123/api/webhook/your-completion-webhook-id"
       # HA_DUE_WEBHOOK_URL: "http://your-home-assistant:8123/api/webhook/your-due-reminder-webhook-id"
@@ -18,7 +20,7 @@ services:
     volumes:
       - ./pb_data:/pb/pb_data
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:9010/api/health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9010/api/health"]
       interval: 30s
       timeout: 5s
       retries: 3

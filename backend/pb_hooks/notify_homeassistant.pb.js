@@ -14,7 +14,8 @@
 // Payload sent to HA:
 //   { "chore": "Clean Toilet", "completed_by": "Alice", "notes": "optional notes" }
 
-onRecordCreate((e) => {
+// Runs after the record is saved, so a rejected completion never notifies.
+onRecordAfterCreateSuccess((e) => {
   const webhookUrl = $os.getenv("HA_WEBHOOK_URL");
   if (!webhookUrl) {
     // HA integration not configured — skip silently

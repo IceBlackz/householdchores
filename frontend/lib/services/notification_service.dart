@@ -3,15 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
-import '../models/chore.dart';
+import '../l10n/app_localizations.dart';
 import '../models/notification_settings.dart';
+import 'reminder_planner.dart';
 
 @pragma('vm:entry-point')
 void notificationTapBackground(NotificationResponse response) {
-  NotificationService.rememberPendingAction(
-    response.actionId,
-    response.payload,
-  );
+  // Actions open the app, so they arrive through the foreground callback or
+  // the launch details. The plugin still requires this handler.
 }
 
 class NotificationService {
@@ -19,7 +18,6 @@ class NotificationService {
   static final NotificationService instance = NotificationService._();
 
   static const _channelId = 'householdchores_due';
-  static const _channelName = 'Due chores';
   static const _completeActionId = 'complete';
 
   final FlutterLocalNotificationsPlugin _plugin =
@@ -27,10 +25,12 @@ class NotificationService {
   final StreamController<String> _completeActions =
       StreamController<String>.broadcast();
 
-  bool _initialized = false;
-  static String? _pendingPayload;
-  static String? _pendingActionId;
+  Future<void>? _initialization;
+  // Scheduling runs one at a time; overlapping runs would cancel each other.
+  Future<void> _queue = Future.value();
+  String? _pendingChoreId;
 
+  /// Chore IDs whose "Complete" button was tapped while the app was running.
   Stream<String> get completeActions => _completeActions.stream;
 
   bool get _supportsLocalNotifications {
@@ -40,27 +40,28 @@ class NotificationService {
         defaultTargetPlatform == TargetPlatform.macOS;
   }
 
-  static void rememberPendingAction(String? actionId, String? payload) {
-    _pendingActionId = actionId;
-    _pendingPayload = payload;
+  Future<void> initialize(AppLocalizations l10n) {
+    if (!_supportsLocalNotifications) return Future.value();
+    return _initialization ??= _initialize(l10n);
   }
 
-  Future<void> initialize() async {
-    if (_initialized) return;
-    if (!_supportsLocalNotifications) {
-      _initialized = true;
-      return;
-    }
-
+  Future<void> _initialize(AppLocalizations l10n) async {
     tzdata.initializeTimeZones();
+    tz.setLocalLocation(_deviceLocation());
 
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     final darwin = DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
       notificationCategories: [
         DarwinNotificationCategory(
           'chore_actions',
           actions: [
-            DarwinNotificationAction.plain(_completeActionId, 'Complete'),
+            DarwinNotificationAction.plain(
+              _completeActionId,
+              l10n.complete,
+              options: {DarwinNotificationActionOption.foreground},
+            ),
           ],
         ),
       ],
@@ -68,7 +69,7 @@ class NotificationService {
 
     await _plugin.initialize(
       settings: InitializationSettings(
-        android: android,
+        android: const AndroidInitializationSettings('ic_notification'),
         iOS: darwin,
         macOS: darwin,
       ),
@@ -76,6 +77,16 @@ class NotificationService {
       onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
     );
 
+    // When the button starts the app, the tap is only in the launch details.
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    final response = launch?.notificationResponse;
+    if (launch?.didNotificationLaunchApp == true &&
+        response?.actionId == _completeActionId) {
+      _pendingChoreId = _choreIdFromPayload(response?.payload);
+    }
+  }
+
+  Future<void> _requestPermission() async {
     await _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -86,92 +97,102 @@ class NotificationService {
           IOSFlutterLocalNotificationsPlugin
         >()
         ?.requestPermissions(alert: true, badge: true, sound: true);
-
-    _initialized = true;
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+          MacOSFlutterLocalNotificationsPlugin
+        >()
+        ?.requestPermissions(alert: true, badge: true, sound: true);
   }
 
+  /// The chore whose "Complete" button started the app, if any.
   String? takePendingCompleteAction() {
-    if (_pendingActionId != _completeActionId || _pendingPayload == null) {
-      return null;
-    }
-    final payload = _pendingPayload;
-    _pendingActionId = null;
-    _pendingPayload = null;
-    return _choreIdFromPayload(payload);
+    final choreId = _pendingChoreId;
+    _pendingChoreId = null;
+    return choreId;
   }
 
-  Future<void> scheduleDueReminders({
-    required List<Chore> chores,
-    required Map<String, DateTime> dueDates,
-    required Map<String, DateTime> maxDueDates,
-    required String currentUserId,
+  /// Replaces all scheduled reminders with [reminders].
+  Future<void> schedule(
+    List<PlannedReminder> reminders, {
     required NotificationSettings settings,
-  }) async {
-    if (!_supportsLocalNotifications) return;
+    required AppLocalizations l10n,
+  }) {
+    if (!_supportsLocalNotifications) return Future.value();
+    return _enqueue(() async {
+      await initialize(l10n);
+      await _plugin.cancelAllPendingNotifications();
+      if (!settings.mobileNotificationsEnabled) return;
 
-    await initialize();
-    await _plugin.cancelAll();
-    if (!settings.mobileNotificationsEnabled) return;
-
-    for (final chore in chores) {
-      if (settings.notifyOnlyMine && chore.activeAssigneeId != currentUserId) {
-        continue;
+      await _requestPermission();
+      for (final reminder in reminders) {
+        await _plugin.zonedSchedule(
+          id: reminder.id,
+          title: reminder.title,
+          body: reminder.body,
+          scheduledDate: tz.TZDateTime.from(reminder.at, tz.local),
+          notificationDetails: _details(settings, l10n),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: reminder.repeatsDaily
+              ? DateTimeComponents.time
+              : null,
+          payload: 'chore:${reminder.choreId}',
+        );
       }
+    });
+  }
 
-      final dueDate = dueDates[chore.id];
-      if (dueDate == null) continue;
+  /// Removes scheduled and visible reminders, for example after signing out.
+  Future<void> cancelAll(AppLocalizations l10n) {
+    if (!_supportsLocalNotifications) return Future.value();
+    return _enqueue(() async {
+      await initialize(l10n);
+      await _plugin.cancelAll();
+    });
+  }
 
-      final maxDueDate = maxDueDates[chore.id];
-      final status = _statusFor(dueDate, maxDueDate, settings.escalationDays);
-      if (!_statusAllowed(status, settings)) continue;
+  Future<void> _enqueue(Future<void> Function() task) {
+    return _queue = _queue.catchError((Object _) {}).then((_) => task());
+  }
 
-      final scheduledAt = _nextReminderDate(settings);
-      await _plugin.zonedSchedule(
-        id: _notificationId(chore.id),
-        title: _titleFor(status, chore.title),
-        body: _bodyFor(status, chore.activeAssigneeName),
-        scheduledDate: tz.TZDateTime.from(scheduledAt, tz.local),
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            _channelId,
-            _channelName,
-            channelDescription: 'Reminders for chores that need attention.',
-            importance: Importance.high,
-            priority: Priority.high,
-            actions: settings.actionButtonsEnabled
-                ? const [
-                    AndroidNotificationAction(
-                      _completeActionId,
-                      'Complete',
-                      showsUserInterface: true,
-                    ),
-                  ]
-                : null,
-          ),
-          iOS: DarwinNotificationDetails(
-            categoryIdentifier: settings.actionButtonsEnabled
-                ? 'chore_actions'
-                : null,
-          ),
-          macOS: DarwinNotificationDetails(
-            categoryIdentifier: settings.actionButtonsEnabled
-                ? 'chore_actions'
-                : null,
-          ),
-        ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-        payload: 'chore:${chore.id}',
-      );
-    }
+  NotificationDetails _details(
+    NotificationSettings settings,
+    AppLocalizations l10n,
+  ) {
+    final darwin = DarwinNotificationDetails(
+      categoryIdentifier: settings.actionButtonsEnabled
+          ? 'chore_actions'
+          : null,
+    );
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        _channelId,
+        l10n.reminderChannelName,
+        channelDescription: l10n.reminderChannelDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+        actions: settings.actionButtonsEnabled
+            ? [
+                AndroidNotificationAction(
+                  _completeActionId,
+                  l10n.complete,
+                  showsUserInterface: true,
+                ),
+              ]
+            : null,
+      ),
+      iOS: darwin,
+      macOS: darwin,
+    );
   }
 
   void _handleResponse(NotificationResponse response) {
-    if (response.actionId == _completeActionId) {
-      final choreId = _choreIdFromPayload(response.payload);
-      if (choreId != null) {
-        _completeActions.add(choreId);
-      }
+    if (response.actionId != _completeActionId) return;
+    final choreId = _choreIdFromPayload(response.payload);
+    if (choreId == null) return;
+    if (_completeActions.hasListener) {
+      _completeActions.add(choreId);
+    } else {
+      _pendingChoreId = choreId;
     }
   }
 
@@ -180,114 +201,26 @@ class NotificationService {
     return payload.substring('chore:'.length);
   }
 
-  static int _notificationId(String choreId) {
-    return choreId.codeUnits.fold<int>(17, (value, unit) {
-      return (value * 31 + unit) & 0x7fffffff;
-    });
-  }
-
-  static DateTime _nextReminderDate(NotificationSettings settings) {
-    final now = DateTime.now();
-    final parts = settings.reminderTime.split(':');
-    final hour = int.tryParse(parts.first) ?? 8;
-    final minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
-    var scheduled = DateTime(now.year, now.month, now.day, hour, minute);
-    if (!scheduled.isAfter(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
-    }
-    return _moveOutOfQuietHours(scheduled, settings);
-  }
-
-  static DateTime _timeOnDate(DateTime date, String hhmm) {
-    final parts = hhmm.split(':');
-    final hour = int.tryParse(parts.first) ?? 0;
-    final minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
-    return DateTime(date.year, date.month, date.day, hour, minute);
-  }
-
-  static DateTime _moveOutOfQuietHours(
-    DateTime scheduled,
-    NotificationSettings settings,
-  ) {
-    if (!settings.quietHoursEnabled) return scheduled;
-
-    final start = _timeOnDate(scheduled, settings.quietHoursStart);
-    final end = _timeOnDate(scheduled, settings.quietHoursEnd);
-    final spansMidnight = !end.isAfter(start);
-
-    if (spansMidnight) {
-      if (!scheduled.isBefore(start)) {
-        return end.add(const Duration(days: 1));
+  /// Finds a time zone with the same offsets as the device through the year.
+  /// Dart does not expose the zone name, and daily reminders in UTC would move
+  /// by an hour when daylight saving time changes.
+  static tz.Location _deviceLocation() {
+    final year = DateTime.now().year;
+    final probes = [
+      for (var month = 1; month <= 12; month++)
+        for (final day in const [1, 15]) DateTime.utc(year, month, day),
+    ];
+    final offsets = [
+      for (final probe in probes) probe.toLocal().timeZoneOffset.inMilliseconds,
+    ];
+    for (final location in tz.timeZoneDatabase.locations.values) {
+      var matches = true;
+      for (var i = 0; i < probes.length && matches; i++) {
+        final zoned = tz.TZDateTime.from(probes[i], location);
+        matches = zoned.timeZoneOffset.inMilliseconds == offsets[i];
       }
-      if (scheduled.isBefore(end)) return end;
-      return scheduled;
+      if (matches) return location;
     }
-
-    if (!scheduled.isBefore(start) && scheduled.isBefore(end)) {
-      return end;
-    }
-    return scheduled;
-  }
-
-  static _ReminderStatus _statusFor(
-    DateTime dueDate,
-    DateTime? maxDueDate,
-    int escalationDays,
-  ) {
-    if (dueDate.year < 2000) return _ReminderStatus.neverCompleted;
-
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final dueDay = DateTime(dueDate.year, dueDate.month, dueDate.day);
-    final maxDay = maxDueDate == null
-        ? null
-        : DateTime(maxDueDate.year, maxDueDate.month, maxDueDate.day);
-
-    if (maxDay != null && maxDay.isBefore(today)) {
-      return _ReminderStatus.critical;
-    }
-    if (dueDay.isBefore(today)) {
-      final daysOverdue = today.difference(dueDay).inDays;
-      if (daysOverdue >= escalationDays) return _ReminderStatus.critical;
-      return _ReminderStatus.overdue;
-    }
-    if (dueDay.isAtSameMomentAs(today)) return _ReminderStatus.dueToday;
-    return _ReminderStatus.notDue;
-  }
-
-  static bool _statusAllowed(
-    _ReminderStatus status,
-    NotificationSettings settings,
-  ) {
-    return switch (status) {
-      _ReminderStatus.neverCompleted => settings.includeOverdue,
-      _ReminderStatus.overdue => settings.includeOverdue,
-      _ReminderStatus.dueToday => settings.includeDueToday,
-      _ReminderStatus.critical => settings.includeCritical,
-      _ReminderStatus.notDue => false,
-    };
-  }
-
-  static String _titleFor(_ReminderStatus status, String choreTitle) {
-    return switch (status) {
-      _ReminderStatus.critical => 'Critical chore: $choreTitle',
-      _ReminderStatus.neverCompleted => 'Chore not started: $choreTitle',
-      _ReminderStatus.overdue => 'Overdue chore: $choreTitle',
-      _ReminderStatus.dueToday => 'Chore due today: $choreTitle',
-      _ReminderStatus.notDue => choreTitle,
-    };
-  }
-
-  static String _bodyFor(_ReminderStatus status, String assigneeName) {
-    final assignee = assigneeName.isEmpty ? 'Anyone' : assigneeName;
-    return switch (status) {
-      _ReminderStatus.critical => '$assignee is past the hard deadline.',
-      _ReminderStatus.neverCompleted => '$assignee can complete the first log.',
-      _ReminderStatus.overdue => '$assignee has a chore waiting.',
-      _ReminderStatus.dueToday => '$assignee has a chore due today.',
-      _ReminderStatus.notDue => '',
-    };
+    return tz.UTC;
   }
 }
-
-enum _ReminderStatus { notDue, dueToday, overdue, critical, neverCompleted }

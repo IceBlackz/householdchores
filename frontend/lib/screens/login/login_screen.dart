@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +8,7 @@ import '../../providers/house_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/version_service.dart';
 import '../configuration/configuration_screen.dart';
+import '../configuration/house_form_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../install/install_guide_screen.dart';
 
@@ -80,12 +82,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       TextInput.finishAutofillContext(shouldSave: true);
       final name = context.read<AuthService>().currentUserName ?? 'User';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.welcomeBack(name)),
-          backgroundColor: Colors.green,
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.welcomeBack(name))));
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const DashboardScreen()),
       );
@@ -93,7 +92,11 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.message),
+            content: Text(switch (e.failure) {
+              AuthFailure.invalidCredentials => l10n.incorrectCredentials,
+              AuthFailure.unreachable => l10n.cannotConnect,
+              AuthFailure.other => l10n.loginFailed(e.message),
+            }),
             backgroundColor: Colors.red.shade700,
           ),
         );
@@ -141,6 +144,45 @@ class _LoginScreenState extends State<LoginScreen> {
         false;
   }
 
+  /// Each house keeps its own login, so another house may already be signed in.
+  void _openSavedSession() {
+    if (!context.read<AuthService>().isLoggedIn) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => const DashboardScreen()),
+    );
+  }
+
+  Widget _buildConnectCard(AppLocalizations l10n, HouseProvider houses) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 24),
+      color: Theme.of(context).colorScheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.connectTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(l10n.connectBody),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => HouseFormScreen(house: houses.activeHouse),
+                ),
+              ),
+              icon: const Icon(Icons.link),
+              label: Text(l10n.connectButton),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildVersionBanner(AppLocalizations l10n) {
     final result = _versionResult;
     if (result == null || !result.isBlocking) return const SizedBox.shrink();
@@ -149,14 +191,17 @@ class _LoginScreenState extends State<LoginScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        border: Border.all(color: Colors.red.shade300),
+        color: Theme.of(context).colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.error_outline, color: Colors.red.shade700, size: 20),
+          Icon(
+            Icons.error_outline,
+            color: Theme.of(context).colorScheme.onErrorContainer,
+            size: 20,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -166,7 +211,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   isAppOld ? l10n.appTooOld : l10n.serverTooOld,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.red.shade800,
+                    color: Theme.of(context).colorScheme.onErrorContainer,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -180,7 +225,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           result.serverVersion ?? '?',
                           AppConfig.appVersion,
                         ),
-                  style: TextStyle(fontSize: 12, color: Colors.red.shade700),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onErrorContainer,
+                  ),
                 ),
               ],
             ),
@@ -194,149 +242,170 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final houseProvider = context.watch<HouseProvider>();
+    // A phone can never reach a server at its own localhost.
+    final needsServer =
+        !kIsWeb && houseProvider.activeHouseUrl.contains('127.0.0.1');
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.householdLogin),
         actions: [
-          PopupMenuButton<String>(
-            onSelected: (houseId) async {
-              await context.read<HouseProvider>().switchHouse(houseId);
-              setState(() => _versionResult = null);
-            },
-            itemBuilder: (_) => houseProvider.houses
-                .map(
-                  (house) => PopupMenuItem(
-                    value: house.id,
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.home,
-                          color: house.id == houseProvider.activeHouseId
-                              ? Colors.teal
-                              : Colors.grey,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(house.name)),
-                      ],
+          if (houseProvider.houses.length > 1)
+            PopupMenuButton<String>(
+              tooltip: l10n.switchHouse,
+              icon: const Icon(Icons.home_outlined),
+              onSelected: (houseId) async {
+                await context.read<HouseProvider>().switchHouse(houseId);
+                if (!context.mounted) return;
+                setState(() => _versionResult = null);
+                _openSavedSession();
+              },
+              itemBuilder: (_) => houseProvider.houses
+                  .map(
+                    (house) => PopupMenuItem(
+                      value: house.id,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.home,
+                            color: house.id == houseProvider.activeHouseId
+                                ? Colors.teal
+                                : Colors.grey,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(house.name)),
+                        ],
+                      ),
                     ),
-                  ),
-                )
-                .toList(),
-          ),
+                  )
+                  .toList(),
+            ),
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: l10n.houseConfiguration,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ConfigurationScreen()),
-            ),
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ConfigurationScreen(),
+                ),
+              );
+              if (mounted) _openSavedSession();
+            },
           ),
           IconButton(
             icon: const Icon(Icons.install_mobile),
-            tooltip: 'Install app',
+            tooltip: l10n.installApp,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const InstallGuideScreen()),
             ),
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // FIX: single underscore for unused Consumer parameters
-            Consumer<HouseProvider>(
-              builder: (_, hp, _) => Text(
-                hp.activeHouse?.name ?? l10n.householdChores,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              houseProvider.activeHouseUrl,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
-            ),
-            const SizedBox(height: 24),
-            _buildVersionBanner(l10n),
-            AutofillGroup(
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  children: [
-                    TextFormField(
-                      key: const ValueKey('login-username-field'),
-                      controller: _emailController,
-                      focusNode: _emailFocusNode,
-                      decoration: InputDecoration(labelText: l10n.email),
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.username],
-                      autocorrect: false,
-                      textInputAction: TextInputAction.next,
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? l10n.requiredField
-                          : null,
-                      onFieldSubmitted: (_) =>
-                          _passwordFocusNode.requestFocus(),
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      key: const ValueKey('login-password-field'),
-                      controller: _passwordController,
-                      focusNode: _passwordFocusNode,
-                      decoration: InputDecoration(
-                        labelText: l10n.password,
-                        suffixIcon: IconButton(
-                          tooltip: _passwordVisible
-                              ? 'Hide password'
-                              : 'Show password',
-                          icon: Icon(
-                            _passwordVisible
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                          ),
-                          onPressed: () => setState(() {
-                            _passwordVisible = !_passwordVisible;
-                          }),
-                        ),
-                      ),
-                      obscureText: !_passwordVisible,
-                      enableSuggestions: false,
-                      autocorrect: false,
-                      autofillHints: const [AutofillHints.password],
-                      textInputAction: TextInputAction.done,
-                      validator: (value) => value == null || value.isEmpty
-                          ? l10n.requiredField
-                          : null,
-                      onFieldSubmitted: (_) => _login(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
-            _isLoading
-                ? const CircularProgressIndicator()
-                : SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _login,
-                      child: Text(l10n.login),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Column(
+                children: [
+                  Consumer<HouseProvider>(
+                    builder: (_, hp, _) => Text(
+                      hp.activeHouse?.name ?? l10n.householdChores,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                   ),
-            const SizedBox(height: 12),
-            Text(
-              '${l10n.appVersionLabel} ${AppConfig.appVersion}',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: Colors.grey.shade400),
+                  const SizedBox(height: 4),
+                  Text(
+                    houseProvider.activeHouseUrl,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  if (needsServer) _buildConnectCard(l10n, houseProvider),
+                  _buildVersionBanner(l10n),
+                  AutofillGroup(
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        children: [
+                          TextFormField(
+                            key: const ValueKey('login-username-field'),
+                            controller: _emailController,
+                            focusNode: _emailFocusNode,
+                            decoration: InputDecoration(labelText: l10n.email),
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [AutofillHints.username],
+                            autocorrect: false,
+                            textInputAction: TextInputAction.next,
+                            validator: (value) =>
+                                value == null || value.trim().isEmpty
+                                ? l10n.requiredField
+                                : null,
+                            onFieldSubmitted: (_) =>
+                                _passwordFocusNode.requestFocus(),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            key: const ValueKey('login-password-field'),
+                            controller: _passwordController,
+                            focusNode: _passwordFocusNode,
+                            decoration: InputDecoration(
+                              labelText: l10n.password,
+                              suffixIcon: IconButton(
+                                tooltip: _passwordVisible
+                                    ? l10n.hidePassword
+                                    : l10n.showPassword,
+                                icon: Icon(
+                                  _passwordVisible
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                ),
+                                onPressed: () => setState(() {
+                                  _passwordVisible = !_passwordVisible;
+                                }),
+                              ),
+                            ),
+                            obscureText: !_passwordVisible,
+                            enableSuggestions: false,
+                            autocorrect: false,
+                            autofillHints: const [AutofillHints.password],
+                            textInputAction: TextInputAction.done,
+                            validator: (value) => value == null || value.isEmpty
+                                ? l10n.requiredField
+                                : null,
+                            onFieldSubmitted: (_) => _login(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  _isLoading
+                      ? const CircularProgressIndicator()
+                      : SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.all(14),
+                            ),
+                            onPressed: _login,
+                            child: Text(l10n.login),
+                          ),
+                        ),
+                  const SizedBox(height: 12),
+                  Text(
+                    '${l10n.appVersionLabel}${AppConfig.appVersion}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );

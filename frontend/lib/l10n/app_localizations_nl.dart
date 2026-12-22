@@ -9,9 +9,6 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
-  String get appTitle => 'Huishoudelijke Taken';
-
-  @override
   String get login => 'Inloggen';
 
   @override
@@ -92,16 +89,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get noneUseDefault => 'Geen (Gebruik standaard)';
 
   @override
-  String get desiredInterval => 'Gewenst Interval';
+  String get desiredInterval => 'Herhaal elke';
 
   @override
   String get unitLabel => 'Eenheid';
 
   @override
-  String get maxDeadline => 'Maximale Deadline';
-
-  @override
-  String get required => 'Verplicht';
+  String get maxDeadline => 'Deadline';
 
   @override
   String get season => 'Seizoen';
@@ -124,11 +118,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get winter => 'Winter';
-
-  @override
-  String seasonFieldLabel(String season, String unit) {
-    return '$season ($unit)';
-  }
 
   @override
   String get seasonFieldHint => '0 = gebruik standaard';
@@ -187,9 +176,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get taskCompleted => 'Geweldig! Taak voltooid.';
 
   @override
-  String get noChoresRelax => 'Geen taken hier! Tijd om te ontspannen?';
-
-  @override
   String get retry => 'Opnieuw proberen';
 
   @override
@@ -240,15 +226,15 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String overdue(int days) {
-    return 'Te laat ($days dagen)';
+    return '$days d te laat';
   }
 
   @override
-  String get dueToday => 'Vandaag vervalt';
+  String get dueToday => 'Vandaag';
 
   @override
   String dueInDays(int days) {
-    return 'Vervalt over $days d';
+    return 'Over $days d';
   }
 
   @override
@@ -282,22 +268,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get serverUrl => 'Server URL';
 
   @override
-  String get homeAssistantWebhook => 'Home Assistant Webhook';
-
-  @override
-  String get testConnection => 'Verbinding Testen';
-
-  @override
-  String get connectionValid => 'Verbinding geldig!';
-
-  @override
   String get activeHouse => 'Actief Huis';
-
-  @override
-  String get noActiveHouse => 'Geen actief huis';
-
-  @override
-  String get addNewHouse => 'Nieuw Huis Toevoegen';
 
   @override
   String get houseAdded => 'Huis toegevoegd!';
@@ -336,53 +307,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get enterServerUrlHint => 'bijv. http://127.0.0.1:9010';
 
   @override
-  String get enterHaWebhookUrlHint => 'Optionele Home Assistant webhook URL';
-
-  @override
   String get invalidUrlError => 'Voer een geldige URL in';
 
   @override
   String get requiredField => 'Dit veld is verplicht';
 
   @override
-  String get haSettingsDescription =>
-      'Configureer Home Assistant webhook URLs voor elk huis. Dit is optioneel en alleen nodig als je chore notificaties in Home Assistant wilt ontvangen.';
-
-  @override
-  String get activeHouseHaWebhook => 'Actief Huis Webhook';
-
-  @override
-  String get haWebhookDescription =>
-      'Webhook URL voor Home Assistant notificaties';
-
-  @override
-  String get haWebhookNote =>
-      'Opmerking: Webhook URLs worden lokaal opgeslagen en niet gesynchroniseerd tussen apparaten.';
-
-  @override
-  String get seasonFilter => 'Seizoen Filter';
-
-  @override
-  String get allSeasons => 'Alle Seizoenen';
-
-  @override
-  String get seasonFilterAll => 'Alle';
-
-  @override
-  String get seasonFilterSpring => 'Lente';
-
-  @override
-  String get seasonFilterSummer => 'Zomer';
-
-  @override
-  String get seasonFilterAutumn => 'Herfst';
-
-  @override
-  String get seasonFilterWinter => 'Winter';
-
-  @override
   String pastDeadline(int days) {
-    return '!! ${days}d na max';
+    return '$days d na deadline';
   }
 
   @override
@@ -503,9 +435,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get critical => 'Kritiek';
 
   @override
-  String get totalChores => 'Totaal taken';
-
-  @override
   String get filterAll => 'Alles';
 
   @override
@@ -526,9 +455,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get addFirstChore => 'Eerste taak toevoegen';
-
-  @override
-  String get configureHouse => 'Huis configureren';
 
   @override
   String get gettingStartedAddChoreTitle => 'Maak praktische taken';
@@ -570,4 +496,641 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get completedBy => 'Voltooid door';
+
+  @override
+  String get complete => 'Voltooien';
+
+  @override
+  String get undo => 'Ongedaan maken';
+
+  @override
+  String get completionUndone => 'Voltooiing ongedaan gemaakt.';
+
+  @override
+  String get unassigned => 'Niet toegewezen';
+
+  @override
+  String get noPermission => 'Je hebt hier geen rechten voor.';
+
+  @override
+  String get photoTooLarge => 'De foto is te groot voor de server.';
+
+  @override
+  String get sessionExpired => 'Je sessie is verlopen. Log opnieuw in.';
+
+  @override
+  String get connectionProblem =>
+      'Vernieuwen mislukt. Dit is de laatst bekende lijst.';
+
+  @override
+  String get quickComplete => 'Snel voltooien';
+
+  @override
+  String get taskActions => 'Taakacties';
+
+  @override
+  String get cleaner => 'Schoonmaker';
+
+  @override
+  String get cleanerSubtitle =>
+      'Ziet en voltooit alleen taken voor de schoonmaker';
+
+  @override
+  String get allSeasonsOption => 'Hele jaar';
+
+  @override
+  String outOfSeasonTitle(int count) {
+    return 'Buiten het seizoen ($count)';
+  }
+
+  @override
+  String get outOfSeasonBody =>
+      'Deze taken komen terug zodra hun seizoen begint.';
+
+  @override
+  String get outOfSeasonHint =>
+      'Deze taak is gepauzeerd tot het gekozen seizoen begint. Je vindt hem onderaan het dashboard.';
+
+  @override
+  String get appMenu => 'App-menu';
+
+  @override
+  String get appSettings => 'App-instellingen';
+
+  @override
+  String get dashboardPreferences => 'Dashboardvoorkeuren';
+
+  @override
+  String get taskHistory => 'Taakgeschiedenis';
+
+  @override
+  String get roomsTitle => 'Kamers en focuszones';
+
+  @override
+  String get installApp => 'App installeren';
+
+  @override
+  String get allRooms => 'Alle kamers';
+
+  @override
+  String get noCleanerTasksTitle => 'Nog geen schoonmaaktaken';
+
+  @override
+  String get noCleanerTasksBody =>
+      'Een huisgenoot kan taken aan deze lijst toevoegen via de schoonmakeroptie bij een taak.';
+
+  @override
+  String get celebration1 => 'Goed bezig. Weer een taak minder!';
+
+  @override
+  String get templateTitle => 'Begin met een sjabloon';
+
+  @override
+  String get templateLabel => 'Veelvoorkomende taken';
+
+  @override
+  String get showInCleanerList => 'Toon in schoonmakerslijst';
+
+  @override
+  String get showInCleanerListBody =>
+      'Schoonmakers kunnen deze taak zien en voltooien.';
+
+  @override
+  String get noRoomsYet =>
+      'Nog geen kamers. Voeg ze later toe via het app-menu.';
+
+  @override
+  String get assignToRooms => 'Aan kamers toewijzen';
+
+  @override
+  String get assignToRoomsEdit =>
+      'Bij meerdere kamers wordt deze taak bijgewerkt en krijgt elke extra kamer een eigen kopie.';
+
+  @override
+  String get assignToRoomsNew =>
+      'Bij meerdere kamers krijgt elke kamer een eigen taak.';
+
+  @override
+  String get noRoom => 'Geen kamer';
+
+  @override
+  String get invalidNumber => 'Vul 1 of meer in';
+
+  @override
+  String get deadlineBeforeInterval => 'Minstens gelijk aan interval';
+
+  @override
+  String get takePhoto => 'Foto maken';
+
+  @override
+  String get chooseFromGallery => 'Kies uit galerij';
+
+  @override
+  String get before => 'Voor';
+
+  @override
+  String get after => 'Na';
+
+  @override
+  String get noCompletedTasks => 'Nog geen voltooide taken.';
+
+  @override
+  String get deletedTask => 'Verwijderde taak';
+
+  @override
+  String completedByLine(String date, String name) {
+    return '$date door $name';
+  }
+
+  @override
+  String get hidePassword => 'Wachtwoord verbergen';
+
+  @override
+  String get showPassword => 'Wachtwoord tonen';
+
+  @override
+  String get connectTitle => 'Verbind met je huishoudserver';
+
+  @override
+  String get connectBody =>
+      'Vul eenmalig het adres van je server in. Vraag het na bij wie de server heeft ingesteld.';
+
+  @override
+  String get connectButton => 'Serveradres instellen';
+
+  @override
+  String get switchHouse => 'Wissel van huis';
+
+  @override
+  String get addHouse => 'Huis toevoegen';
+
+  @override
+  String get editHouse => 'Huis bewerken';
+
+  @override
+  String get housesHint => 'Tik op een huis om het actief te maken.';
+
+  @override
+  String get saveAnyway => 'Toch opslaan';
+
+  @override
+  String get serverNotVerifiedTitle => 'Server niet gevonden';
+
+  @override
+  String get serverNotVerified =>
+      'Op dit adres reageert geen Huishoudelijke Taken-server. Controleer adres en poort, en of dit apparaat op hetzelfde netwerk zit.';
+
+  @override
+  String get settingsSaved => 'Instellingen opgeslagen.';
+
+  @override
+  String get mobileReminders => 'Mobiele herinneringen';
+
+  @override
+  String get mobileRemindersBody =>
+      'Herinneringen worden per telefoon gepland, tot 30 dagen vooruit. Door de app te openen blijven ze actueel.';
+
+  @override
+  String get enableMobileNotifications => 'Mobiele meldingen inschakelen';
+
+  @override
+  String get onlyNotifyAssigned => 'Alleen de toegewezen persoon melden';
+
+  @override
+  String get dailyReminderTime => 'Dagelijkse herinneringstijd';
+
+  @override
+  String get showCompleteAction => 'Toon knop Voltooien';
+
+  @override
+  String get showCompleteActionBody =>
+      'Voltooi een taak direct vanuit de melding.';
+
+  @override
+  String get reminderTriggers => 'Waarvoor wil je herinneringen';
+
+  @override
+  String get triggerOverdue => 'Te laat of nooit voltooid';
+
+  @override
+  String get triggerCritical => 'Voorbij de harde deadline';
+
+  @override
+  String get escalationAndQuiet => 'Urgentie en stille uren';
+
+  @override
+  String get quietHours => 'Stille uren';
+
+  @override
+  String get quietFrom => 'Van';
+
+  @override
+  String get quietUntil => 'Tot';
+
+  @override
+  String get escalateAfter => 'Urgent na aantal dagen te laat';
+
+  @override
+  String get haDigestBody =>
+      'Stuurt dagelijks een lijst met openstaande taken naar een Home Assistant-webhook.';
+
+  @override
+  String get enableHaDigest => 'Dagelijks overzicht inschakelen';
+
+  @override
+  String get haWebhookUrl => 'Home Assistant-webhook-URL';
+
+  @override
+  String get appearance => 'Weergave';
+
+  @override
+  String get themeSystem => 'Apparaat';
+
+  @override
+  String get themeLight => 'Licht';
+
+  @override
+  String get themeDark => 'Donker';
+
+  @override
+  String get fasterCheckins => 'Sneller afvinken';
+
+  @override
+  String get showQuickComplete => 'Toon snelle afvinkknoppen';
+
+  @override
+  String get showQuickCompleteBody =>
+      'Voegt een vinkje toe aan elke taak om die met één tik als jezelf te voltooien.';
+
+  @override
+  String get microCelebrations => 'Mini-feestjes';
+
+  @override
+  String get microCelebrationsBody =>
+      'Een vrolijker bericht en een korte trilling na het voltooien.';
+
+  @override
+  String get defaultFocus => 'Standaardfilter';
+
+  @override
+  String get defaultFocusBody => 'Kies het filter waarmee het dashboard opent.';
+
+  @override
+  String get addRoom => 'Kamer toevoegen';
+
+  @override
+  String get editRoom => 'Kamer bewerken';
+
+  @override
+  String get roomName => 'Naam van de kamer';
+
+  @override
+  String get roomNameHint => 'Keuken, Toilet, Slaapkamer...';
+
+  @override
+  String get roomPicture => 'Kamerpictogram';
+
+  @override
+  String get duplicateRoom => 'Kamer dupliceren';
+
+  @override
+  String get duplicateRoomTitle => 'Kamer en taken dupliceren';
+
+  @override
+  String get newRoomName => 'Naam van de nieuwe kamer';
+
+  @override
+  String roomCopyName(String name) {
+    return '$name kopie';
+  }
+
+  @override
+  String get duplicate => 'Dupliceren';
+
+  @override
+  String get deleteRoomTitle => 'Kamer verwijderen?';
+
+  @override
+  String deleteRoomBody(String name) {
+    return '$name verwijderen? De taken blijven bestaan, maar horen niet meer bij een kamer.';
+  }
+
+  @override
+  String get suggestedChores => 'Voorgestelde taken';
+
+  @override
+  String suggestedChoresFor(String name) {
+    return 'Voorgestelde taken voor $name';
+  }
+
+  @override
+  String get addSelected => 'Selectie toevoegen';
+
+  @override
+  String suggestionsAdded(int count) {
+    return '$count taken toegevoegd.';
+  }
+
+  @override
+  String get addChoreHere => 'Taak toevoegen';
+
+  @override
+  String roomChoreCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count taken',
+      one: '1 taak',
+      zero: 'Geen taken',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get createFirstRoom => 'Maak je eerste kamer';
+
+  @override
+  String get createFirstRoomBody =>
+      'Met kamers richt je je op één zone tegelijk en krijg je passende taaksuggesties.';
+
+  @override
+  String get reminderChannelName => 'Openstaande taken';
+
+  @override
+  String get reminderChannelDescription =>
+      'Herinneringen voor taken die aandacht nodig hebben.';
+
+  @override
+  String reminderDueToday(String title) {
+    return 'Vandaag: $title';
+  }
+
+  @override
+  String reminderOverdue(String title) {
+    return 'Te laat: $title';
+  }
+
+  @override
+  String reminderUrgent(String title) {
+    return 'Dringend: $title';
+  }
+
+  @override
+  String reminderCritical(String title) {
+    return 'Voorbij de deadline: $title';
+  }
+
+  @override
+  String reminderNeverCompleted(String title) {
+    return 'Nog nooit gedaan: $title';
+  }
+
+  @override
+  String reminderAssignee(String name) {
+    return 'Toegewezen aan: $name';
+  }
+
+  @override
+  String get installHeadline => 'Zet Huishoudelijke Taken op je startscherm';
+
+  @override
+  String get installIntro =>
+      'Installeer de webapp via je browser, of download de Android-app van je eigen server.';
+
+  @override
+  String get installOpenPage => 'Installatiepagina openen';
+
+  @override
+  String get installDownloadApk => 'APK downloaden';
+
+  @override
+  String get installWebTitle => 'Webapp';
+
+  @override
+  String get installWebBody =>
+      'Open deze pagina in je browser en tik op Installeren, of kies Toevoegen aan startscherm in het browsermenu.';
+
+  @override
+  String get installApkTitle => 'Android-app';
+
+  @override
+  String get installApkBody =>
+      'Nodig voor herinneringen op Android. Je telefoon vraagt mogelijk om installaties via de browser toe te staan.';
+
+  @override
+  String get installIosTitle => 'iPhone en iPad';
+
+  @override
+  String get installIosBody =>
+      'Open de installatiepagina in Safari, tik op Deel en dan op Zet op beginscherm.';
+
+  @override
+  String get installHttpsTitle => 'HTTPS aanbevolen';
+
+  @override
+  String get installHttpsBody =>
+      'Browsers tonen alleen via HTTPS een echte installatieknop.';
+
+  @override
+  String get libraryFloor => 'Vloer schoonmaken';
+
+  @override
+  String get libraryFloorBody => 'Stofzuigen, vegen of dweilen.';
+
+  @override
+  String get libraryWindows => 'Ramen lappen';
+
+  @override
+  String get libraryWindowsBody => 'Glas, vensterbank en vingerafdrukken.';
+
+  @override
+  String get libraryDust => 'Stoffen';
+
+  @override
+  String get libraryDustBody =>
+      'Planken, lampen, randen en andere oppervlakken.';
+
+  @override
+  String get libraryTrash => 'Prullenbak legen';
+
+  @override
+  String get libraryTrashBody => 'Leeg de prullenbak en vervang de zak.';
+
+  @override
+  String get libraryTidy => 'Opruimen';
+
+  @override
+  String get libraryTidyBody => 'Leg spullen terug op hun plek.';
+
+  @override
+  String get libraryToilet => 'Toilet schoonmaken';
+
+  @override
+  String get libraryToiletBody => 'Pot, bril, buitenkant en vloer eromheen.';
+
+  @override
+  String get librarySinkMirror => 'Wastafel en spiegel schoonmaken';
+
+  @override
+  String get librarySinkMirrorBody =>
+      'Wastafel, kraan, spiegel en tandpastavlekken.';
+
+  @override
+  String get libraryCounters => 'Aanrecht en kookplaat afnemen';
+
+  @override
+  String get libraryCountersBody => 'Kruimels en vlekken verwijderen.';
+
+  @override
+  String get libraryFridge => 'Koelkast schoonmaken';
+
+  @override
+  String get libraryFridgeBody => 'Oud eten weggooien en vlekken afnemen.';
+
+  @override
+  String get libraryBedding => 'Bed verschonen';
+
+  @override
+  String get libraryBeddingBody => 'Lakens en kussenslopen.';
+
+  @override
+  String get libraryKitchenReset => 'Keuken opruimen';
+
+  @override
+  String get libraryKitchenResetBody =>
+      'Aanrecht leeg, vaat inruimen, spoelbak en kookplaat afnemen.';
+
+  @override
+  String get libraryBathroom => 'Badkamer schoonmaken';
+
+  @override
+  String get libraryBathroomBody => 'Toilet, wastafel, spiegel en handgrepen.';
+
+  @override
+  String get libraryLaundry => 'De was doen';
+
+  @override
+  String get libraryLaundryBody => 'Wassen, drogen, vouwen en opruimen.';
+
+  @override
+  String get libraryBins => 'Afval en papier buiten zetten';
+
+  @override
+  String get libraryBinsBody =>
+      'Bakken binnen legen en containers buiten zetten.';
+
+  @override
+  String get libraryGuests => 'Klaarmaken voor bezoek';
+
+  @override
+  String get libraryGuestsBody => 'Hal, badkamer, keuken en rommel opruimen.';
+
+  @override
+  String get roomKindRoom => 'Kamer';
+
+  @override
+  String get roomKindKitchen => 'Keuken';
+
+  @override
+  String get roomKindBathroom => 'Badkamer';
+
+  @override
+  String get roomKindToilet => 'Toilet';
+
+  @override
+  String get roomKindBedroom => 'Slaapkamer';
+
+  @override
+  String get roomKindDressing => 'Kleedkamer';
+
+  @override
+  String get roomKindLiving => 'Woonkamer';
+
+  @override
+  String get roomKindDining => 'Eetkamer';
+
+  @override
+  String get roomKindHallway => 'Hal';
+
+  @override
+  String get roomKindGarden => 'Tuin';
+
+  @override
+  String get roomKindLaundry => 'Wasruimte';
+
+  @override
+  String get roomKindUtility => 'Bijkeuken';
+
+  @override
+  String get roomKindPantry => 'Voorraadkast';
+
+  @override
+  String get roomKindGarage => 'Garage';
+
+  @override
+  String get roomKindOffice => 'Kantoor';
+
+  @override
+  String get roomKindAttic => 'Zolder';
+
+  @override
+  String get roomKindBasement => 'Kelder';
+
+  @override
+  String get roomKindStorage => 'Berging';
+
+  @override
+  String everyDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count dagen',
+      one: 'Elke dag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String everyWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count weken',
+      one: 'Elke week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String everyMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count maanden',
+      one: 'Elke maand',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String everyQuarters(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count kwartalen',
+      one: 'Elk kwartaal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String everyYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count jaar',
+      one: 'Elk jaar',
+    );
+    return '$_temp0';
+  }
 }

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/notification_settings.dart';
 import '../../services/settings_service.dart';
-import '../../widgets/appearance_settings_section.dart';
+import '../../l10n/app_localizations.dart';
+import '../../utils/error_text.dart';
+import '../../widgets/settings_section.dart';
 
 class AppSettingsScreen extends StatefulWidget {
   const AppSettingsScreen({super.key});
@@ -16,7 +18,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   NotificationSettings _settings = const NotificationSettings();
   bool _isLoading = true;
   bool _isSaving = false;
-  String? _error;
+  Object? _error;
 
   @override
   void dispose() {
@@ -50,7 +52,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = e.toString();
+          _error = e;
           _isLoading = false;
         });
       }
@@ -59,21 +61,19 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
 
   Future<void> _save() async {
     setState(() => _isSaving = true);
+    final l10n = AppLocalizations.of(context)!;
     try {
       await context.read<SettingsService>().saveNotificationSettings(_settings);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Settings saved.'),
-          backgroundColor: Colors.green,
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context)!.settingsSaved)),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to save settings: $e'),
-          backgroundColor: Colors.red,
+          content: Text(l10n.failedToSave(errorText(l10n, e))),
+          backgroundColor: Colors.red.shade700,
         ),
       );
     } finally {
@@ -81,32 +81,30 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     }
   }
 
-  Future<void> _pickReminderTime() async {
-    final initial = _timeOfDay(_settings.reminderTime);
-    final picked = await showTimePicker(context: context, initialTime: initial);
-    if (picked == null) return;
-    setState(() {
-      _settings = _settings.copyWith(reminderTime: _formatTime(picked));
-    });
+  Future<void> _pickTime(
+    String current,
+    NotificationSettings Function(String time) apply,
+  ) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _timeOfDay(current),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _settings = apply(_formatTime(picked)));
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('App settings'),
+        title: Text(l10n.appSettings),
         actions: [
-          IconButton(
-            tooltip: 'Save',
-            onPressed: _isSaving ? null : _save,
-            icon: _isSaving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.save_outlined),
+          TextButton(
+            onPressed: _isLoading || _isSaving || _error != null ? null : _save,
+            child: Text(l10n.save),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: _isLoading
@@ -116,26 +114,21 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_error!, style: const TextStyle(color: Colors.red)),
+                  Text(errorText(l10n, _error!), textAlign: TextAlign.center),
                   const SizedBox(height: 12),
-                  FilledButton(onPressed: _load, child: const Text('Retry')),
+                  FilledButton(onPressed: _load, child: Text(l10n.retry)),
                 ],
               ),
             )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const AppearanceSettingsSection(),
-                _SettingsSection(
-                  title: 'Mobile reminders',
-                  subtitle:
-                      'Schedules local Android/iOS notifications whenever the app syncs chores.',
+                SettingsSection(
+                  title: l10n.mobileReminders,
+                  subtitle: l10n.mobileRemindersBody,
                   children: [
                     SwitchListTile(
-                      title: const Text('Enable mobile notifications'),
-                      subtitle: const Text(
-                        'Works without Home Assistant. The app must sync periodically to keep schedules fresh.',
-                      ),
+                      title: Text(l10n.enableMobileNotifications),
                       value: _settings.mobileNotificationsEnabled,
                       onChanged: (value) => setState(() {
                         _settings = _settings.copyWith(
@@ -144,7 +137,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       }),
                     ),
                     SwitchListTile(
-                      title: const Text('Only notify assigned person'),
+                      title: Text(l10n.onlyNotifyAssigned),
                       value: _settings.notifyOnlyMine,
                       onChanged: (value) => setState(() {
                         _settings = _settings.copyWith(notifyOnlyMine: value);
@@ -152,16 +145,17 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                     ),
                     ListTile(
                       leading: const Icon(Icons.schedule),
-                      title: const Text('Daily reminder time'),
+                      title: Text(l10n.dailyReminderTime),
                       subtitle: Text(_settings.reminderTime),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: _pickReminderTime,
+                      onTap: () => _pickTime(
+                        _settings.reminderTime,
+                        (time) => _settings.copyWith(reminderTime: time),
+                      ),
                     ),
                     SwitchListTile(
-                      title: const Text('Show Complete action'),
-                      subtitle: const Text(
-                        'When supported, the notification can complete the chore after opening the app.',
-                      ),
+                      title: Text(l10n.showCompleteAction),
+                      subtitle: Text(l10n.showCompleteActionBody),
                       value: _settings.actionButtonsEnabled,
                       onChanged: (value) => setState(() {
                         _settings = _settings.copyWith(
@@ -171,11 +165,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                     ),
                   ],
                 ),
-                _SettingsSection(
-                  title: 'What should trigger reminders',
+                SettingsSection(
+                  title: l10n.reminderTriggers,
                   children: [
                     CheckboxListTile(
-                      title: const Text('Due today'),
+                      title: Text(l10n.dueToday),
                       value: _settings.includeDueToday,
                       onChanged: (value) => setState(() {
                         _settings = _settings.copyWith(
@@ -184,7 +178,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       }),
                     ),
                     CheckboxListTile(
-                      title: const Text('Overdue or never completed'),
+                      title: Text(l10n.triggerOverdue),
                       value: _settings.includeOverdue,
                       onChanged: (value) => setState(() {
                         _settings = _settings.copyWith(
@@ -193,7 +187,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       }),
                     ),
                     CheckboxListTile(
-                      title: const Text('Past hard deadline'),
+                      title: Text(l10n.triggerCritical),
                       value: _settings.includeCritical,
                       onChanged: (value) => setState(() {
                         _settings = _settings.copyWith(
@@ -203,14 +197,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                     ),
                   ],
                 ),
-                _SettingsSection(
-                  title: 'Escalation and quiet hours',
+                SettingsSection(
+                  title: l10n.escalationAndQuiet,
                   children: [
                     SwitchListTile(
-                      title: const Text('Quiet hours'),
-                      subtitle: Text(
-                        '${_settings.quietHoursStart} - ${_settings.quietHoursEnd}',
-                      ),
+                      title: Text(l10n.quietHours),
                       value: _settings.quietHoursEnabled,
                       onChanged: (value) => setState(() {
                         _settings = _settings.copyWith(
@@ -218,8 +209,35 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                         );
                       }),
                     ),
+                    if (_settings.quietHoursEnabled)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ListTile(
+                              title: Text(l10n.quietFrom),
+                              subtitle: Text(_settings.quietHoursStart),
+                              onTap: () => _pickTime(
+                                _settings.quietHoursStart,
+                                (time) =>
+                                    _settings.copyWith(quietHoursStart: time),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: ListTile(
+                              title: Text(l10n.quietUntil),
+                              subtitle: Text(_settings.quietHoursEnd),
+                              onTap: () => _pickTime(
+                                _settings.quietHoursEnd,
+                                (time) =>
+                                    _settings.copyWith(quietHoursEnd: time),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     StepperControl(
-                      label: 'Escalate after overdue days',
+                      label: l10n.escalateAfter,
                       value: _settings.escalationDays,
                       onChanged: (value) => setState(() {
                         _settings = _settings.copyWith(escalationDays: value);
@@ -227,13 +245,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                     ),
                   ],
                 ),
-                _SettingsSection(
-                  title: 'Home Assistant and server push',
-                  subtitle:
-                      'Home Assistant is available now. True server push for closed apps will need FCM/APNs credentials and device registration.',
+                SettingsSection(
+                  title: 'Home Assistant',
+                  subtitle: l10n.haDigestBody,
                   children: [
                     SwitchListTile(
-                      title: const Text('Enable Home Assistant due digest'),
+                      title: Text(l10n.enableHaDigest),
                       value: _settings.homeAssistantDueRemindersEnabled,
                       onChanged: (value) => setState(() {
                         _settings = _settings.copyWith(
@@ -241,29 +258,22 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                         );
                       }),
                     ),
-                    TextField(
-                      decoration: const InputDecoration(
-                        labelText: 'Home Assistant due webhook URL',
-                        prefixIcon: Icon(Icons.cloud_outlined),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                      child: TextField(
+                        decoration: InputDecoration(
+                          labelText: l10n.haWebhookUrl,
+                          prefixIcon: const Icon(Icons.cloud_outlined),
+                        ),
+                        keyboardType: TextInputType.url,
+                        autocorrect: false,
+                        controller: _haWebhookController,
+                        onChanged: (value) {
+                          _settings = _settings.copyWith(
+                            homeAssistantWebhookUrl: value.trim(),
+                          );
+                        },
                       ),
-                      controller: _haWebhookController,
-                      onChanged: (value) {
-                        _settings = _settings.copyWith(
-                          homeAssistantWebhookUrl: value.trim(),
-                        );
-                      },
-                    ),
-                    SwitchListTile(
-                      title: const Text('Server push notifications'),
-                      subtitle: const Text(
-                        'Planned channel for FCM/APNs. Settings are stored now, delivery backend comes next.',
-                      ),
-                      value: _settings.serverPushEnabled,
-                      onChanged: (value) => setState(() {
-                        _settings = _settings.copyWith(
-                          serverPushEnabled: value,
-                        );
-                      }),
                     ),
                   ],
                 ),
@@ -284,54 +294,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     final hour = time.hour.toString().padLeft(2, '0');
     final minute = time.minute.toString().padLeft(2, '0');
     return '$hour:$minute';
-  }
-}
-
-class _SettingsSection extends StatelessWidget {
-  const _SettingsSection({
-    required this.title,
-    required this.children,
-    this.subtitle,
-  });
-
-  final String title;
-  final String? subtitle;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 14),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                title,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-              ),
-            ),
-            if (subtitle != null) ...[
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  subtitle!,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            ],
-            const SizedBox(height: 6),
-            ...children,
-          ],
-        ),
-      ),
-    );
   }
 }
 

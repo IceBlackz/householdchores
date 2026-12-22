@@ -1,6 +1,5 @@
-﻿{
+{
   "@@locale": "en",
-  "appTitle": "Household Chores",
   "login": "Login",
   "logout": "Logout",
   "email": "Email",
@@ -8,7 +7,9 @@
   "welcomeBack": "Welcome back, {name}!",
   "@welcomeBack": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "incorrectCredentials": "Incorrect email or password. Please try again.",
@@ -16,7 +17,9 @@
   "loginFailed": "Login failed: {error}",
   "@loginFailed": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "householdLogin": "Household Login",
@@ -30,7 +33,9 @@
   "failedToSave": "Failed to save: {error}",
   "@failedToSave": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "choreTitle": "Chore Title (e.g. Clean Toilet)",
@@ -40,10 +45,9 @@
   "unassignedAnyone": "Unassigned (Anyone)",
   "oneTimeOverride": "One-Time Override (This cycle only)",
   "noneUseDefault": "None (Use Default)",
-  "desiredInterval": "Desired Interval",
+  "desiredInterval": "Repeat every",
   "unitLabel": "Unit",
-  "maxDeadline": "Max Deadline",
-  "required": "Required",
+  "maxDeadline": "Deadline",
   "season": "Season",
   "seasonOverrides": "Season-Specific Overrides",
   "seasonOverridesSubtitle": "Override interval per season (0 = use default)",
@@ -51,13 +55,6 @@
   "summer": "Summer",
   "autumn": "Autumn",
   "winter": "Winter",
-  "seasonFieldLabel": "{season} ({unit})",
-  "@seasonFieldLabel": {
-    "placeholders": {
-      "season": { "type": "String" },
-      "unit": { "type": "String" }
-    }
-  },
   "seasonFieldHint": "0 = use default",
   "intervalDays": "Days",
   "intervalWeeks": "Weeks",
@@ -67,7 +64,9 @@
   "completeChore": "Complete: {title}",
   "@completeChore": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "markingTaskAsDone": "Marking this task as done! Feel free to add proof.",
@@ -81,17 +80,20 @@
   "failedToSubmit": "Failed to submit: {error}",
   "@failedToSubmit": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "taskCompleted": "Awesome! Task completed.",
-  "noChoresRelax": "No chores here! Time to relax?",
   "retry": "Retry",
   "deleteChore": "Delete Chore",
   "deleteConfirm": "Delete \"{title}\"? This cannot be undone.",
   "@deleteConfirm": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "cancel": "Cancel",
@@ -100,41 +102,53 @@
   "failedToDelete": "Failed to delete: {error}",
   "@failedToDelete": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "history": "History: {title}",
   "@history": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
   "noHistoryYet": "No completions recorded yet.",
   "failedToLoadHistory": "Failed to load history: {error}",
   "@failedToLoadHistory": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "unknownUser": "Unknown",
   "covering": "{name} (Covering)",
   "@covering": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "neverCompleted": "Never completed",
-  "overdue": "Overdue ({days} days)",
+  "overdue": "{days}d overdue",
   "@overdue": {
     "placeholders": {
-      "days": { "type": "int" }
+      "days": {
+        "type": "int"
+      }
     }
   },
   "dueToday": "Due today",
-  "dueInDays": "Due in {days} d",
+  "dueInDays": "In {days}d",
   "@dueInDays": {
     "placeholders": {
-      "days": { "type": "int" }
+      "days": {
+        "type": "int"
+      }
     }
   },
   "viewHistory": "View history",
@@ -147,12 +161,7 @@
   "houseConfiguration": "House Configuration",
   "houseName": "House Name",
   "serverUrl": "Server URL",
-  "homeAssistantWebhook": "Home Assistant Webhook",
-  "testConnection": "Test Connection",
-  "connectionValid": "Connection valid!",
   "activeHouse": "Active House",
-  "noActiveHouse": "No active house",
-  "addNewHouse": "Add New House",
   "houseAdded": "House added!",
   "houseUpdated": "House updated!",
   "houseDeleted": "House deleted.",
@@ -163,24 +172,14 @@
   "edit": "Edit",
   "enterHouseNameHint": "e.g. Home, Office, Grandma's",
   "enterServerUrlHint": "e.g. http://127.0.0.1:9010",
-  "enterHaWebhookUrlHint": "Optional Home Assistant webhook URL",
   "invalidUrlError": "Please enter a valid URL",
   "requiredField": "This field is required",
-  "haSettingsDescription": "Configure Home Assistant webhook URLs for each house. This is optional and only needed if you want to receive chore notifications in Home Assistant.",
-  "activeHouseHaWebhook": "Active House Webhook",
-  "haWebhookDescription": "Webhook URL for Home Assistant notifications",
-  "haWebhookNote": "Note: Webhook URLs are stored locally and not synced across devices.",
-  "seasonFilter": "Season Filter",
-  "allSeasons": "All Seasons",
-  "seasonFilterAll": "All",
-  "seasonFilterSpring": "Spring",
-  "seasonFilterSummer": "Summer",
-  "seasonFilterAutumn": "Autumn",
-  "seasonFilterWinter": "Winter",
-  "pastDeadline": "!! {days}d past max",
+  "pastDeadline": "{days}d past deadline",
   "@pastDeadline": {
     "placeholders": {
-      "days": { "type": "int" }
+      "days": {
+        "type": "int"
+      }
     }
   },
   "appVersionLabel": "App v",
@@ -192,16 +191,24 @@
   "appTooOldDetail": "Your app (v{appVersion}) is too old for this server (v{serverVersion}). Please update the app.",
   "@appTooOldDetail": {
     "placeholders": {
-      "appVersion": { "type": "String" },
-      "serverVersion": { "type": "String" }
+      "appVersion": {
+        "type": "String"
+      },
+      "serverVersion": {
+        "type": "String"
+      }
     }
   },
   "serverTooOld": "Server needs updating",
   "serverTooOldDetail": "Your server (v{serverVersion}) is too old for this app (v{appVersion}). Please update the server.",
   "@serverTooOldDetail": {
     "placeholders": {
-      "serverVersion": { "type": "String" },
-      "appVersion": { "type": "String" }
+      "serverVersion": {
+        "type": "String"
+      },
+      "appVersion": {
+        "type": "String"
+      }
     }
   },
   "save": "Save",
@@ -211,7 +218,11 @@
   "deleteUser": "Delete User",
   "deleteUserConfirm": "Delete {name}? This cannot be undone.",
   "@deleteUserConfirm": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "userDeleted": "User deleted.",
   "userAdded": "User added!",
@@ -231,20 +242,25 @@
   "dashboardSubtitle": "{houseName} is active. Signed in as {userName}.",
   "@dashboardSubtitle": {
     "placeholders": {
-      "houseName": { "type": "String" },
-      "userName": { "type": "String" }
+      "houseName": {
+        "type": "String"
+      },
+      "userName": {
+        "type": "String"
+      }
     }
   },
   "dashboardSubtitleNoUser": "{houseName} is active.",
   "@dashboardSubtitleNoUser": {
     "placeholders": {
-      "houseName": { "type": "String" }
+      "houseName": {
+        "type": "String"
+      }
     }
   },
   "assignedToMe": "Assigned to me",
   "needsAttention": "Needs attention",
   "critical": "Critical",
-  "totalChores": "Total chores",
   "filterAll": "All",
   "filterMine": "Mine",
   "filterNeedsAttention": "Attention",
@@ -252,7 +268,6 @@
   "gettingStartedTitle": "Start with your first routine",
   "gettingStartedBody": "Add a chore, choose how often it should happen, and assign it to someone. Once it is completed, the dashboard automatically schedules the next due date.",
   "addFirstChore": "Add first chore",
-  "configureHouse": "Configure house",
   "gettingStartedAddChoreTitle": "Create practical chores",
   "gettingStartedAddChoreBody": "Use clear names, normal intervals, hard deadlines, and optional seasonal overrides for jobs that change through the year.",
   "gettingStartedUsersTitle": "Add household members",
@@ -264,5 +279,313 @@
   "dashboardHelpFiltersBody": "Mine shows your assigned work, Attention shows due or overdue chores, and Critical shows chores past the hard deadline.",
   "noFilteredChoresTitle": "Nothing in this view",
   "noFilteredChoresBody": "Try another filter or season, or enjoy the rare peace of an empty list.",
-  "completedBy": "Completed by"
+  "completedBy": "Completed by",
+  "complete": "Complete",
+  "undo": "Undo",
+  "completionUndone": "Completion undone.",
+  "unassigned": "Unassigned",
+  "noPermission": "You do not have permission to do this.",
+  "photoTooLarge": "The photo is too large for the server.",
+  "sessionExpired": "Your session has expired. Please log in again.",
+  "connectionProblem": "Could not refresh. Showing the last known list.",
+  "quickComplete": "Quick complete",
+  "taskActions": "Chore actions",
+  "cleaner": "Cleaner",
+  "cleanerSubtitle": "Can only view and complete chores marked for cleaners",
+  "allSeasonsOption": "All year",
+  "outOfSeasonTitle": "Out of season ({count})",
+  "@outOfSeasonTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "outOfSeasonBody": "These chores return when their season starts.",
+  "outOfSeasonHint": "This chore is paused until the chosen season starts. You can find it at the bottom of the dashboard.",
+  "appMenu": "App menu",
+  "appSettings": "App settings",
+  "dashboardPreferences": "Dashboard preferences",
+  "taskHistory": "Chore history",
+  "roomsTitle": "Rooms and focus zones",
+  "installApp": "Install app",
+  "allRooms": "All rooms",
+  "noCleanerTasksTitle": "No cleaner chores yet",
+  "noCleanerTasksBody": "A household member can add chores to this list by switching on the cleaner option for a chore.",
+  "celebration1": "Nice work. One chore less!",
+  "templateTitle": "Start from a template",
+  "templateLabel": "Common chores",
+  "showInCleanerList": "Show in cleaner list",
+  "showInCleanerListBody": "Cleaner users can view and complete this chore.",
+  "noRoomsYet": "No rooms yet. You can add rooms from the app menu later.",
+  "assignToRooms": "Assign to rooms",
+  "assignToRoomsEdit": "Selecting multiple rooms updates this chore and creates independent copies for the extra rooms.",
+  "assignToRoomsNew": "Selecting multiple rooms creates an independent chore for each room.",
+  "noRoom": "No room",
+  "invalidNumber": "Enter 1 or more",
+  "deadlineBeforeInterval": "Must be at least the interval",
+  "takePhoto": "Take photo",
+  "chooseFromGallery": "Choose from gallery",
+  "before": "Before",
+  "after": "After",
+  "noCompletedTasks": "No completed chores yet.",
+  "deletedTask": "Deleted chore",
+  "completedByLine": "{date} by {name}",
+  "@completedByLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hidePassword": "Hide password",
+  "showPassword": "Show password",
+  "connectTitle": "Connect to your household server",
+  "connectBody": "Enter the address of your server once. Ask the person who set it up if you are not sure.",
+  "connectButton": "Set server address",
+  "switchHouse": "Switch house",
+  "addHouse": "Add house",
+  "editHouse": "Edit house",
+  "housesHint": "Tap a house to make it active.",
+  "saveAnyway": "Save anyway",
+  "serverNotVerifiedTitle": "Server not found",
+  "serverNotVerified": "No Household Chores server answered at this address. Check the address and port, and that this device is on the same network.",
+  "settingsSaved": "Settings saved.",
+  "mobileReminders": "Mobile reminders",
+  "mobileRemindersBody": "Reminders are planned on each phone, up to 30 days ahead. Opening the app keeps them up to date.",
+  "enableMobileNotifications": "Enable mobile notifications",
+  "onlyNotifyAssigned": "Only notify the assigned person",
+  "dailyReminderTime": "Daily reminder time",
+  "showCompleteAction": "Show Complete button",
+  "showCompleteActionBody": "Complete a chore straight from its notification.",
+  "reminderTriggers": "What should trigger reminders",
+  "triggerOverdue": "Overdue or never completed",
+  "triggerCritical": "Past hard deadline",
+  "escalationAndQuiet": "Urgency and quiet hours",
+  "quietHours": "Quiet hours",
+  "quietFrom": "From",
+  "quietUntil": "Until",
+  "escalateAfter": "Mark as urgent after days overdue",
+  "haDigestBody": "Sends a daily list of due chores to a Home Assistant webhook.",
+  "enableHaDigest": "Enable daily due digest",
+  "haWebhookUrl": "Home Assistant webhook URL",
+  "appearance": "Appearance",
+  "themeSystem": "Device",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "fasterCheckins": "Faster check-ins",
+  "showQuickComplete": "Show quick-complete buttons",
+  "showQuickCompleteBody": "Adds a check button to each chore to complete it as yourself in one tap.",
+  "microCelebrations": "Micro-celebrations",
+  "microCelebrationsBody": "A warmer message and a short vibration after completing a chore.",
+  "defaultFocus": "Default filter",
+  "defaultFocusBody": "Choose the dashboard filter you want to start on.",
+  "addRoom": "Add room",
+  "editRoom": "Edit room",
+  "roomName": "Room name",
+  "roomNameHint": "Kitchen, Toilet, Bedroom...",
+  "roomPicture": "Room icon",
+  "duplicateRoom": "Duplicate room",
+  "duplicateRoomTitle": "Duplicate room and chores",
+  "newRoomName": "New room name",
+  "roomCopyName": "{name} copy",
+  "@roomCopyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicate": "Duplicate",
+  "deleteRoomTitle": "Delete room?",
+  "deleteRoomBody": "Delete {name}? Its chores will stay, but no longer belong to a room.",
+  "@deleteRoomBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestedChores": "Suggested chores",
+  "suggestedChoresFor": "Suggested chores for {name}",
+  "@suggestedChoresFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSelected": "Add selected",
+  "suggestionsAdded": "{count} chores added.",
+  "@suggestionsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addChoreHere": "Add chore here",
+  "roomChoreCount": "{count, plural, =0{No chores} =1{1 chore} other{{count} chores}}",
+  "@roomChoreCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "createFirstRoom": "Create your first room",
+  "createFirstRoomBody": "Rooms let you focus on one zone at a time and suggest sensible chores.",
+  "reminderChannelName": "Due chores",
+  "reminderChannelDescription": "Reminders for chores that need attention.",
+  "reminderDueToday": "Due today: {title}",
+  "@reminderDueToday": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderOverdue": "Overdue: {title}",
+  "@reminderOverdue": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderUrgent": "Urgent: {title}",
+  "@reminderUrgent": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderCritical": "Past deadline: {title}",
+  "@reminderCritical": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderNeverCompleted": "Not done yet: {title}",
+  "@reminderNeverCompleted": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderAssignee": "Assigned to: {name}",
+  "@reminderAssignee": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "installHeadline": "Put Household Chores on your home screen",
+  "installIntro": "Install the web app from your browser, or download the Android app from your own server.",
+  "installOpenPage": "Open install page",
+  "installDownloadApk": "Download APK",
+  "installWebTitle": "Web app",
+  "installWebBody": "Open this page in your browser and tap Install, or choose Add to Home Screen in the browser menu.",
+  "installApkTitle": "Android app",
+  "installApkBody": "Needed for reminders on Android. Your phone may ask you to allow installs from the browser.",
+  "installIosTitle": "iPhone and iPad",
+  "installIosBody": "Open the install page in Safari, tap Share, then Add to Home Screen.",
+  "installHttpsTitle": "HTTPS recommended",
+  "installHttpsBody": "Browsers only offer a real install button over HTTPS.",
+  "libraryFloor": "Clean the floor",
+  "libraryFloorBody": "Vacuum, sweep, or mop as needed.",
+  "libraryWindows": "Clean windows",
+  "libraryWindowsBody": "Clean glass, sill, and fingerprints.",
+  "libraryDust": "Dust surfaces",
+  "libraryDustBody": "Shelves, lamps, ledges, and other surfaces.",
+  "libraryTrash": "Empty bin",
+  "libraryTrashBody": "Empty the bin and replace the liner.",
+  "libraryTidy": "Tidy up",
+  "libraryTidyBody": "Put things back where they belong.",
+  "libraryToilet": "Clean toilet",
+  "libraryToiletBody": "Bowl, seat, outside, and nearby floor.",
+  "librarySinkMirror": "Clean sink and mirror",
+  "librarySinkMirrorBody": "Sink, tap, mirror, and toothpaste spots.",
+  "libraryCounters": "Wipe counters and stovetop",
+  "libraryCountersBody": "Clear crumbs and clean spills.",
+  "libraryFridge": "Clean the fridge",
+  "libraryFridgeBody": "Remove old food and wipe spills.",
+  "libraryBedding": "Change bedding",
+  "libraryBeddingBody": "Sheets and pillowcases.",
+  "libraryKitchenReset": "Tidy the kitchen",
+  "libraryKitchenResetBody": "Clear counters, load dishes, wipe sink and stovetop.",
+  "libraryBathroom": "Clean bathroom",
+  "libraryBathroomBody": "Toilet, sink, mirror, and high-touch surfaces.",
+  "libraryLaundry": "Do the laundry",
+  "libraryLaundryBody": "Wash, dry, fold, and put away.",
+  "libraryBins": "Take out bins and recycling",
+  "libraryBinsBody": "Empty indoor bins and put containers outside.",
+  "libraryGuests": "Prepare for guests",
+  "libraryGuestsBody": "Tidy entry, bathroom, kitchen, and clutter.",
+  "roomKindRoom": "Room",
+  "roomKindKitchen": "Kitchen",
+  "roomKindBathroom": "Bathroom",
+  "roomKindToilet": "Toilet",
+  "roomKindBedroom": "Bedroom",
+  "roomKindDressing": "Dressing room",
+  "roomKindLiving": "Living room",
+  "roomKindDining": "Dining room",
+  "roomKindHallway": "Hallway",
+  "roomKindGarden": "Garden",
+  "roomKindLaundry": "Laundry",
+  "roomKindUtility": "Utility room",
+  "roomKindPantry": "Pantry",
+  "roomKindGarage": "Garage",
+  "roomKindOffice": "Office",
+  "roomKindAttic": "Attic",
+  "roomKindBasement": "Basement",
+  "roomKindStorage": "Storage",
+  "everyDays": "{count, plural, =1{Every day} other{Every {count} days}}",
+  "@everyDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "everyWeeks": "{count, plural, =1{Every week} other{Every {count} weeks}}",
+  "@everyWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "everyMonths": "{count, plural, =1{Every month} other{Every {count} months}}",
+  "@everyMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "everyQuarters": "{count, plural, =1{Every quarter} other{Every {count} quarters}}",
+  "@everyQuarters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "everyYears": "{count, plural, =1{Every year} other{Every {count} years}}",
+  "@everyYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

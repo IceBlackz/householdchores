@@ -7,7 +7,9 @@ import '../../models/chore.dart';
 import '../../providers/chore_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/chore_service.dart';
+import '../../utils/error_text.dart';
 
+/// Pops with the ID of the new log when the chore was completed.
 class CompleteChoreScreen extends StatefulWidget {
   const CompleteChoreScreen({super.key, required this.chore});
   final Chore chore;
@@ -69,13 +71,23 @@ class _CompleteChoreScreenState extends State<CompleteChoreScreen> {
   }
 
   Future<void> _pickImage(bool isBefore, ImageSource source) async {
-    final image = await _picker.pickImage(source: source);
-    if (image != null) {
+    try {
+      // Full-size phone photos exceed the 5 MB server limit.
+      final image = await _picker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 82,
+      );
+      if (image == null || !mounted) return;
       setState(() => isBefore ? _beforePhoto = image : _afterPhoto = image);
+    } catch (e) {
+      _showError(e);
     }
   }
 
   Future<void> _chooseImageSource(bool isBefore) async {
+    final l10n = AppLocalizations.of(context)!;
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       showDragHandle: true,
@@ -85,12 +97,12 @@ class _CompleteChoreScreenState extends State<CompleteChoreScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take photo'),
+              title: Text(l10n.takePhoto),
               onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
+              title: Text(l10n.chooseFromGallery),
               onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
             ),
           ],
@@ -101,12 +113,22 @@ class _CompleteChoreScreenState extends State<CompleteChoreScreen> {
     await _pickImage(isBefore, source);
   }
 
+  void _showError(Object error) {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.failedToSubmit(errorText(l10n, error))),
+        backgroundColor: Colors.red.shade700,
+      ),
+    );
+  }
+
   Future<void> _submitLog() async {
     setState(() => _isSaving = true);
-    final l10n = AppLocalizations.of(context)!;
     try {
       final currentUserId = context.read<AuthService>().currentUserId ?? '';
-      await context.read<ChoreProvider>().completeChore(
+      final logId = await context.read<ChoreProvider>().completeChore(
         widget.chore.id,
         currentUserId,
         completedBy: _selectedUserId,
@@ -114,16 +136,9 @@ class _CompleteChoreScreenState extends State<CompleteChoreScreen> {
         photoAfter: _afterPhoto,
         notes: _notesController.text,
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) Navigator.of(context).pop(logId);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(l10n.failedToSubmit(e.toString())),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      _showError(e);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -209,9 +224,9 @@ class _CompleteChoreScreenState extends State<CompleteChoreScreen> {
           const SizedBox(height: 32),
           _isSaving
               ? const Center(child: CircularProgressIndicator())
-              : ElevatedButton(
+              : FilledButton(
                   onPressed: _submitLog,
-                  style: ElevatedButton.styleFrom(
+                  style: FilledButton.styleFrom(
                     padding: const EdgeInsets.all(16),
                   ),
                   child: Text(

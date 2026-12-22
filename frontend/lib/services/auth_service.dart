@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'package:pocketbase/pocketbase.dart';
 import '../constants/app_constants.dart';
 import '../models/app_user.dart';
 import 'pocketbase_service.dart';
 
+enum AuthFailure { invalidCredentials, unreachable, other }
+
 class AuthException implements Exception {
-  const AuthException(this.message);
+  const AuthException(this.failure, this.message);
+  final AuthFailure failure;
   final String message;
   @override
   String toString() => message;
@@ -46,14 +50,41 @@ class AuthService {
     } on ClientException catch (e) {
       if (e.statusCode == 400) {
         throw const AuthException(
-          'Incorrect email or password. Please try again.',
+          AuthFailure.invalidCredentials,
+          'Incorrect email or password.',
         );
       } else if (e.statusCode == 0) {
         throw const AuthException(
-          'Cannot connect to the server. Check your network.',
+          AuthFailure.unreachable,
+          'Cannot connect to the server.',
         );
       }
-      throw AuthException('Login failed: ${e.response['message'] ?? e}');
+      throw AuthException(
+        AuthFailure.other,
+        e.response['message']?.toString() ?? e.toString(),
+      );
+    }
+  }
+
+  /// Renews a saved login. Returns false when the server no longer accepts it.
+  /// Keeps the session when the server cannot be reached.
+  Future<bool> restoreSession() async {
+    if (!isLoggedIn) return false;
+    final pb = _pb;
+    try {
+      await pb
+          .collection(Collections.users)
+          .authRefresh()
+          .timeout(const Duration(seconds: 8));
+      return true;
+    } on ClientException catch (e) {
+      if (e.statusCode != 401 && e.statusCode != 403 && e.statusCode != 404) {
+        return true;
+      }
+      pb.authStore.clear();
+      return false;
+    } on TimeoutException {
+      return true;
     }
   }
 

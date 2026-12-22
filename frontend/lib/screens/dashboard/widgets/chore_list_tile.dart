@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../../constants/app_constants.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/chore.dart';
+import '../../../models/due_state.dart';
+import '../../../utils/calendar.dart';
+import '../../../utils/labels.dart';
 import '../../../utils/room_icons.dart';
 
 enum _ChoreTileAction { history, edit, delete }
@@ -14,6 +16,8 @@ class ChoreListTile extends StatelessWidget {
     required this.maxDueDate,
     required this.currentUserId,
     required this.onTap,
+    this.outOfSeason = false,
+    this.isCompleting = false,
     this.onEdit,
     this.onDelete,
     this.onHistory,
@@ -21,10 +25,16 @@ class ChoreListTile extends StatelessWidget {
   });
 
   final Chore chore;
-  final DateTime dueDate;
-  final DateTime maxDueDate;
+
+  /// Null when the chore was never completed.
+  final DateTime? dueDate;
+  final DateTime? maxDueDate;
   final String currentUserId;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+
+  /// Shows the season instead of a due date.
+  final bool outOfSeason;
+  final bool isCompleting;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final VoidCallback? onHistory;
@@ -33,76 +43,67 @@ class ChoreListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDarkTheme = theme.brightness == Brightness.dark;
-    final isAssignedToMe = chore.activeAssigneeId == currentUserId;
-    final isOneTime = chore.hasOneTimeOverride;
-    final assigneeName = chore.activeAssigneeName;
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isMine = chore.activeAssigneeId == currentUserId;
+    final assignee = chore.activeAssignee;
+    final state = dueStateFor(dueDate, maxDueDate);
+    final isCritical = !outOfSeason && state == DueState.critical;
+    final mutedColor = colorScheme.onSurfaceVariant;
 
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final dueDay = DateTime(dueDate.year, dueDate.month, dueDate.day);
-    final maxDay = DateTime(maxDueDate.year, maxDueDate.month, maxDueDate.day);
-    final daysUntilDue = dueDay.difference(today).inDays;
-    final daysUntilMax = maxDay.difference(today).inDays;
+    Color shade(MaterialColor color) =>
+        isDark ? color.shade300 : color.shade800;
 
-    final String dueText;
-    final Color statusColor;
-    final bool isCritical;
+    final today = DateTime.now();
+    final (String dueText, Color dueColor) = outOfSeason
+        ? (seasonLabel(l10n, chore.season), mutedColor)
+        : switch (state) {
+            DueState.neverCompleted => (l10n.neverCompleted, shade(Colors.red)),
+            DueState.critical => (
+              l10n.pastDeadline(-daysBetween(today, maxDueDate!)),
+              isDark ? Colors.red.shade200 : Colors.red.shade900,
+            ),
+            DueState.overdue => (
+              l10n.overdue(-daysBetween(today, dueDate!)),
+              isDark ? Colors.orange.shade300 : Colors.orange.shade900,
+            ),
+            DueState.dueToday => (
+              l10n.dueToday,
+              isDark ? Colors.orange.shade300 : Colors.orange.shade900,
+            ),
+            DueState.upcoming => (
+              l10n.dueInDays(daysBetween(today, dueDate!)),
+              shade(Colors.green),
+            ),
+          };
 
-    // Sentinel dates (year < 2000) = never completed
-    if (dueDate.year < 2000) {
-      dueText = l10n.neverCompleted;
-      statusColor = isDarkTheme ? Colors.red.shade300 : Colors.red.shade700;
-      isCritical = false;
-    } else if (daysUntilMax < 0) {
-      // FIX: past the hard deadline — show critical state
-      dueText = l10n.pastDeadline(daysUntilMax.abs());
-      statusColor = isDarkTheme ? Colors.red.shade200 : Colors.red.shade900;
-      isCritical = true;
-    } else if (daysUntilDue < 0) {
-      // Past desired interval but still within max — FIX: abs() so it shows "3" not "-3"
-      dueText = l10n.overdue(daysUntilDue.abs());
-      statusColor = isDarkTheme
-          ? Colors.orange.shade300
-          : Colors.orange.shade800;
-      isCritical = false;
-    } else if (daysUntilDue == 0) {
-      dueText = l10n.dueToday;
-      statusColor = isDarkTheme
-          ? Colors.orange.shade300
-          : Colors.orange.shade700;
-      isCritical = false;
-    } else {
-      dueText = l10n.dueInDays(daysUntilDue);
-      statusColor = isDarkTheme ? Colors.green.shade300 : Colors.green.shade700;
-      isCritical = false;
-    }
+    // Blended with the surface, so the card stays opaque.
+    Color tint(Color color, double alpha) =>
+        Color.alphaBlend(color.withValues(alpha: alpha), colorScheme.surface);
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      // Critical overrides the "assigned to me" teal tint
-      color: isCritical
-          ? colorScheme.errorContainer.withValues(
-              alpha: isDarkTheme ? 0.36 : 0.58,
-            )
-          : (isAssignedToMe
-                ? colorScheme.primaryContainer.withValues(
-                    alpha: isDarkTheme ? 0.32 : 0.58,
-                  )
-                : null),
-      child: InkWell(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: colorScheme.outlineVariant),
+      ),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      clipBehavior: Clip.antiAlias,
+      // Critical overrides the "assigned to me" tint.
+      color: isCritical
+          ? tint(colorScheme.errorContainer, isDark ? 0.4 : 0.6)
+          : isMine && !outOfSeason
+          ? tint(colorScheme.primaryContainer, isDark ? 0.3 : 0.28)
+          : colorScheme.surface,
+      child: InkWell(
         onTap: onTap,
         onLongPress: onHistory,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
+          padding: const EdgeInsets.fromLTRB(14, 6, 4, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Text(
@@ -110,51 +111,31 @@ class ChoreListTile extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-                  if (isCritical)
+                  if (isCompleting)
                     const Padding(
-                      padding: EdgeInsets.only(left: 4, top: 1),
-                      child: Icon(
-                        Icons.warning_amber_rounded,
-                        color: Colors.red,
-                        size: 18,
+                      padding: EdgeInsets.all(14),
+                      child: SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       ),
-                    ),
-                  const SizedBox(width: 8),
-                  _StatusPill(
-                    text: dueText,
-                    color: statusColor,
-                    isCritical: isCritical,
-                  ),
-                  if (onQuickComplete != null) ...[
-                    const SizedBox(width: 2),
+                    )
+                  else if (onQuickComplete != null)
                     IconButton(
-                      visualDensity: VisualDensity.compact,
                       icon: Icon(
                         Icons.check_circle_outline,
-                        color: isDarkTheme
-                            ? Colors.green.shade300
-                            : Colors.green.shade700,
+                        color: shade(Colors.green),
                       ),
-                      tooltip: 'Quick complete',
+                      tooltip: l10n.quickComplete,
                       onPressed: onQuickComplete,
                     ),
-                  ],
                   if (onHistory != null || onEdit != null || onDelete != null)
                     PopupMenuButton<_ChoreTileAction>(
-                      tooltip: 'Task actions',
+                      tooltip: l10n.taskActions,
                       icon: const Icon(Icons.more_vert),
-                      onSelected: (action) {
-                        switch (action) {
-                          case _ChoreTileAction.history:
-                            onHistory?.call();
-                            break;
-                          case _ChoreTileAction.edit:
-                            onEdit?.call();
-                            break;
-                          case _ChoreTileAction.delete:
-                            onDelete?.call();
-                            break;
-                        }
+                      onSelected: (action) => switch (action) {
+                        _ChoreTileAction.history => onHistory?.call(),
+                        _ChoreTileAction.edit => onEdit?.call(),
+                        _ChoreTileAction.delete => onDelete?.call(),
                       },
                       itemBuilder: (context) => [
                         if (onHistory != null)
@@ -185,52 +166,59 @@ class ChoreListTile extends StatelessWidget {
                     ),
                 ],
               ),
-              if (chore.description.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(chore.description),
-              ],
-              const SizedBox(height: 8),
+              if (chore.description.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(right: 10, bottom: 8),
+                  child: Text(
+                    chore.description,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: mutedColor),
+                  ),
+                ),
               Wrap(
                 spacing: 10,
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  _MetaChip(
-                    icon: isOneTime ? Icons.swap_horiz : Icons.person,
-                    iconColor: isOneTime
-                        ? Colors.orange
-                        : (assigneeName == AppConstants.unassignedLabel
-                              ? Colors.grey
-                              : Colors.teal),
-                    label: isOneTime
-                        ? l10n.covering(assigneeName)
-                        : assigneeName,
-                    labelColor: isOneTime
-                        ? Colors.orange.shade700
-                        : (assigneeName == AppConstants.unassignedLabel
-                              ? Colors.grey
-                              : Colors.teal),
+                  _StatusPill(
+                    text: dueText,
+                    color: dueColor,
+                    isCritical: isCritical,
                   ),
-                  if (chore.season != 'All')
+                  if (chore.hasOneTimeOverride)
                     _MetaChip(
-                      icon: Icons.eco,
-                      iconColor: Colors.grey.shade500,
-                      label: chore.season,
-                      labelColor: Colors.grey.shade600,
-                    ),
-                  if (chore.cleanerEnabled)
+                      icon: Icons.swap_horiz,
+                      label: l10n.covering(assignee!.displayName),
+                      color: isDark
+                          ? Colors.orange.shade300
+                          : Colors.orange.shade900,
+                    )
+                  else
                     _MetaChip(
-                      icon: Icons.cleaning_services_outlined,
-                      iconColor: Colors.blueGrey.shade500,
-                      label: 'Cleaner',
-                      labelColor: Colors.blueGrey.shade600,
+                      icon: Icons.person,
+                      label: assignee?.displayName ?? l10n.unassigned,
+                      color: assignee == null ? mutedColor : shade(Colors.teal),
                     ),
                   if (chore.room != null)
                     _MetaChip(
                       icon: iconForRoom(chore.room!),
-                      iconColor: Colors.blueGrey.shade500,
                       label: chore.room!.name,
-                      labelColor: Colors.blueGrey.shade600,
+                      color: mutedColor,
+                    ),
+                  if (!outOfSeason &&
+                      chore.season.isNotEmpty &&
+                      chore.season != 'All')
+                    _MetaChip(
+                      icon: Icons.eco,
+                      label: seasonLabel(l10n, chore.season),
+                      color: mutedColor,
+                    ),
+                  if (chore.cleanerEnabled)
+                    _MetaChip(
+                      icon: Icons.cleaning_services_outlined,
+                      label: l10n.cleaner,
+                      color: mutedColor,
                     ),
                 ],
               ),
@@ -263,29 +251,29 @@ class _ActionMenuItem extends StatelessWidget {
 class _MetaChip extends StatelessWidget {
   const _MetaChip({
     required this.icon,
-    required this.iconColor,
     required this.label,
-    required this.labelColor,
+    required this.color,
   });
 
   final IconData icon;
-  final Color iconColor;
   final String label;
-  final Color labelColor;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: iconColor),
+        Icon(icon, size: 15, color: color),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: labelColor,
-            fontWeight: FontWeight.w600,
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -307,19 +295,30 @@ class _StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color, width: isCritical ? 2 : 1),
       ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.bold,
-          fontSize: 12,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isCritical) ...[
+            Icon(Icons.warning_amber_rounded, color: color, size: 14),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
