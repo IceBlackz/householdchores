@@ -10,6 +10,7 @@ import '../../services/version_service.dart';
 import '../configuration/configuration_screen.dart';
 import '../configuration/house_form_screen.dart';
 import '../dashboard/dashboard_screen.dart';
+import '../../widgets/update_banner.dart';
 import '../install/install_guide_screen.dart';
 import '../../widgets/error_snack_bar.dart';
 
@@ -325,6 +326,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 24),
                   if (needsServer) _buildConnectCard(l10n, houseProvider),
                   _buildVersionBanner(l10n),
+                  if (_versionResult?.status == VersionStatus.appTooOld)
+                    UpdateBanner(
+                      serverUrl: houseProvider.activeHouseUrl,
+                      isRequired: true,
+                    ),
                   AutofillGroup(
                     child: Form(
                       key: _formKey,

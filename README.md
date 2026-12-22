@@ -56,6 +56,7 @@ Your data stays on your own server. There are no subscriptions and no required c
 - See chores grouped by Today, This week, and Later, and search them.
 - Use the app without a connection. Completions are sent once you are back online.
 - Connect a phone by scanning a QR code.
+- Get a notice in the app when your server offers a newer version.
 - Configure dashboard preferences, including default focus filter and completion feedback.
 - View completion history per chore.
 - Manage users from inside the app once an admin user exists.
@@ -740,7 +741,7 @@ In PowerShell, this copies the keystore as base64:
 Then set the version and push a tag:
 
 ```powershell
-.\release.ps1 -Version 1.4.0
+.\release.ps1 -Version 1.5.0
 ```
 
 ## Updating and Backup

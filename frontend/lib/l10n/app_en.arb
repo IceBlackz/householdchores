@@ -658,5 +658,25 @@
     }
   },
   "connect": "Connect",
-  "tooManyAttempts": "Too many attempts. Wait a minute and try again."
+  "tooManyAttempts": "Too many attempts. Wait a minute and try again.",
+  "updateAvailable": "Version {version} is available",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateBody": "Open the download when it is ready, then tap Update. You stay signed in.",
+  "updateDownload": "Download",
+  "updateReload": "Reload",
+  "updateLater": "Later",
+  "updateOpenFailed": "Could not open the download. Go to {url} in your browser.",
+  "@updateOpenFailed": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  }
 }

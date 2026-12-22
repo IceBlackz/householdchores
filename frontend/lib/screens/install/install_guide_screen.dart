@@ -2,20 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/house_provider.dart';
+import '../../services/update_service.dart';
 import '../../services/web_navigation.dart';
 import '../../widgets/qr_code.dart';
 
 class InstallGuideScreen extends StatelessWidget {
   const InstallGuideScreen({super.key});
-
-  /// The web address that belongs to a server address. The API port 9010 only
-  /// serves data; the install page is on 9011.
-  static String webAddressFor(String serverUrl) {
-    final uri = Uri.parse(serverUrl);
-    return (uri.port == 9010 ? uri.replace(port: 9011) : uri)
-        .toString()
-        .replaceAll(RegExp(r'/+$'), '');
-  }
 
   static const _installPath = '/install.html';
   static const _apkPath = '/downloads/householdchores-latest.apk';
@@ -28,7 +20,7 @@ class InstallGuideScreen extends StatelessWidget {
 
     final webAddress = canOpenWebLinks
         ? absoluteWebUrl('')
-        : webAddressFor(serverUrl);
+        : UpdateService.webAddressFor(serverUrl);
     String address(String path) => '$webAddress$path';
 
     return Scaffold(

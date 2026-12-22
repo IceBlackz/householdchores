@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frontend/screens/install/install_guide_screen.dart';
 import 'package:frontend/services/deep_link_handler.dart';
+import 'package:frontend/services/update_service.dart';
 import 'package:frontend/services/version_service.dart';
 
 void main() {
@@ -31,11 +31,11 @@ void main() {
 
   test('the QR code points to the web port', () {
     expect(
-      InstallGuideScreen.webAddressFor('http://10.0.0.5:9010'),
+      UpdateService.webAddressFor('http://10.0.0.5:9010'),
       'http://10.0.0.5:9011',
     );
     expect(
-      InstallGuideScreen.webAddressFor('https://chores.example.com'),
+      UpdateService.webAddressFor('https://chores.example.com'),
       'https://chores.example.com',
     );
   });

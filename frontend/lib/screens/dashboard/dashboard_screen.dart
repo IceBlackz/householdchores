@@ -21,6 +21,7 @@ import '../../utils/calendar.dart';
 import '../../utils/error_text.dart';
 import '../../utils/labels.dart';
 import '../../utils/room_icons.dart';
+import '../../widgets/update_banner.dart';
 import '../admin/app_settings_screen.dart';
 import '../add_chore/add_chore_screen.dart';
 import '../admin/user_management_screen.dart';
@@ -776,6 +777,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                     child: _DashboardHeader(
                       houseName: houseProvider.activeHouseName,
                       userName: authService.currentUserName,
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: UpdateBanner(
+                      serverUrl: houseProvider.activeHouseUrl,
                     ),
                   ),
                   if (provider.error != null || provider.pendingCount > 0)

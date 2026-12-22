@@ -494,5 +494,11 @@
   "connectQuestion": "Verbinden met deze server?",
   "connectQuestionBody": "{url}\n\nGa alleen door als je deze server kent. Je logt er in met je huishoudaccount.",
   "connect": "Verbinden",
-  "tooManyAttempts": "Te veel pogingen. Wacht een minuut en probeer het opnieuw."
+  "tooManyAttempts": "Te veel pogingen. Wacht een minuut en probeer het opnieuw.",
+  "updateAvailable": "Versie {version} is beschikbaar",
+  "updateBody": "Open de download als die klaar is en tik op Updaten. Je blijft ingelogd.",
+  "updateDownload": "Downloaden",
+  "updateReload": "Vernieuwen",
+  "updateLater": "Later",
+  "updateOpenFailed": "Kan de download niet openen. Ga in je browser naar {url}."
 }

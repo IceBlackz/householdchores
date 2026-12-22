@@ -1270,4 +1270,27 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get tooManyAttempts =>
       'Te veel pogingen. Wacht een minuut en probeer het opnieuw.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Versie $version is beschikbaar';
+  }
+
+  @override
+  String get updateBody =>
+      'Open de download als die klaar is en tik op Updaten. Je blijft ingelogd.';
+
+  @override
+  String get updateDownload => 'Downloaden';
+
+  @override
+  String get updateReload => 'Vernieuwen';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String updateOpenFailed(String url) {
+    return 'Kan de download niet openen. Ga in je browser naar $url.';
+  }
 }

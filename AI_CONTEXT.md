@@ -277,6 +277,10 @@ Singleton PocketBase client. Other services should use `PocketBaseService().clie
 
 Uses the shared PocketBase client. Do not create a separate PocketBase instance inside AuthService.
 
+### UpdateService
+
+Compares the app version with the server version and offers the APK from `/downloads/` (Android) or a reload (web). The APK comes from the same image as the server, so their versions match.
+
 ### HouseProvider
 
 Tracks configured houses and active house. Web backend URL comes from `frontend/web/config.js` when configured, otherwise it auto-detects the current host with backend port `9010`.

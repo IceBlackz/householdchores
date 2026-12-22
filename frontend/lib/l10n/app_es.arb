@@ -494,5 +494,11 @@
   "connectQuestion": "¿Conectar con este servidor?",
   "connectQuestionBody": "{url}\n\nContinúa solo si conoces este servidor. Iniciarás sesión con tu cuenta del hogar.",
   "connect": "Conectar",
-  "tooManyAttempts": "Demasiados intentos. Espera un minuto e inténtalo de nuevo."
+  "tooManyAttempts": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+  "updateAvailable": "La versión {version} está disponible",
+  "updateBody": "Abre la descarga cuando termine y pulsa Actualizar. Tu sesión se mantiene.",
+  "updateDownload": "Descargar",
+  "updateReload": "Recargar",
+  "updateLater": "Más tarde",
+  "updateOpenFailed": "No se pudo abrir la descarga. Ve a {url} en tu navegador."
 }

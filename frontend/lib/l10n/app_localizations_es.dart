@@ -1266,4 +1266,27 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get tooManyAttempts =>
       'Demasiados intentos. Espera un minuto e inténtalo de nuevo.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'La versión $version está disponible';
+  }
+
+  @override
+  String get updateBody =>
+      'Abre la descarga cuando termine y pulsa Actualizar. Tu sesión se mantiene.';
+
+  @override
+  String get updateDownload => 'Descargar';
+
+  @override
+  String get updateReload => 'Recargar';
+
+  @override
+  String get updateLater => 'Más tarde';
+
+  @override
+  String updateOpenFailed(String url) {
+    return 'No se pudo abrir la descarga. Ve a $url en tu navegador.';
+  }
 }

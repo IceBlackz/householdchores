@@ -1269,4 +1269,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tooManyAttempts =>
       'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Version $version is available';
+  }
+
+  @override
+  String get updateBody =>
+      'Open the download when it is ready, then tap Update. You stay signed in.';
+
+  @override
+  String get updateDownload => 'Download';
+
+  @override
+  String get updateReload => 'Reload';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String updateOpenFailed(String url) {
+    return 'Could not open the download. Go to $url in your browser.';
+  }
 }
