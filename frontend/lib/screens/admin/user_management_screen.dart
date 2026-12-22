@@ -5,6 +5,7 @@ import '../../models/app_user.dart';
 import '../../services/auth_service.dart';
 import '../../services/chore_service.dart';
 import '../../utils/error_text.dart';
+import '../../widgets/error_snack_bar.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -59,12 +60,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     final currentUserId = context.read<AuthService>().currentUserId;
 
     if (user.id == currentUserId) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.cannotDeleteSelf),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.cannotDeleteSelf)));
       return;
     }
 
@@ -98,12 +96,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorText(l10n, e)),
-              backgroundColor: Colors.red.shade700,
-            ),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(errorSnackBar(errorText(l10n, e)));
         }
       }
     }
@@ -294,12 +289,9 @@ class _UserDialogState extends State<_UserDialog> {
               : null,
         );
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(l10n.userUpdated),
-              backgroundColor: Colors.green,
-            ),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.userUpdated)));
         }
       } else {
         await service.createUser(
@@ -310,23 +302,17 @@ class _UserDialogState extends State<_UserDialog> {
           isCleaner: _isCleaner,
         );
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(l10n.userAdded),
-              backgroundColor: Colors.green,
-            ),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.userAdded)));
         }
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorText(l10n, e)),
-            backgroundColor: Colors.red.shade700,
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(errorSnackBar(errorText(l10n, e)));
         setState(() => _isSaving = false);
       }
     }

@@ -11,6 +11,7 @@ import '../configuration/configuration_screen.dart';
 import '../configuration/house_form_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../install/install_guide_screen.dart';
+import '../../widgets/error_snack_bar.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -91,14 +92,11 @@ class _LoginScreenState extends State<LoginScreen> {
     } on AuthException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(switch (e.failure) {
-              AuthFailure.invalidCredentials => l10n.incorrectCredentials,
-              AuthFailure.unreachable => l10n.cannotConnect,
-              AuthFailure.other => l10n.loginFailed(e.message),
-            }),
-            backgroundColor: Colors.red.shade700,
-          ),
+          errorSnackBar(switch (e.failure) {
+            AuthFailure.invalidCredentials => l10n.incorrectCredentials,
+            AuthFailure.unreachable => l10n.cannotConnect,
+            AuthFailure.other => l10n.loginFailed(e.message),
+          }),
         );
       }
     } catch (e) {

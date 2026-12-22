@@ -7,6 +7,7 @@ import 'package:frontend/models/room.dart';
 import 'package:frontend/screens/add_chore/add_chore_screen.dart';
 import 'package:frontend/screens/dashboard/widgets/chore_list_tile.dart';
 import 'package:frontend/services/chore_service.dart';
+import 'package:frontend/widgets/error_snack_bar.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers/chores.dart';
@@ -25,11 +26,22 @@ class _FakeService extends ChoreService {
       created.add(body);
 }
 
-Widget _app(Widget home, {ChoreService? service, String locale = 'en'}) {
+Widget _app(
+  Widget home, {
+  ChoreService? service,
+  String locale = 'en',
+  Brightness brightness = Brightness.light,
+}) {
   return Provider<ChoreService>.value(
     value: service ?? _FakeService(),
     child: MaterialApp(
       locale: Locale(locale),
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.teal,
+          brightness: brightness,
+        ),
+      ),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: home,
@@ -118,4 +130,38 @@ void main() {
     expect(service.created.single['title'], 'Take out bins and recycling');
     expect(service.created.single['interval_unit'], 'weeks');
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('tiles and errors are accessible in ${brightness.name} mode', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final now = DateTime.now();
+      for (final due in [
+        null,
+        now.add(const Duration(days: 5)),
+        now,
+        now.subtract(const Duration(days: 3)),
+        now.subtract(const Duration(days: 30)),
+      ]) {
+        await tester.pumpWidget(
+          _app(
+            _tile(testChore(oneTime: bob), due: due),
+            brightness: brightness,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      }
+
+      ScaffoldMessenger.of(
+        tester.element(find.byType(ChoreListTile)),
+      ).showSnackBar(errorSnackBar('Something went wrong'));
+      await tester.pumpAndSettle();
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      semantics.dispose();
+    });
+  }
 }

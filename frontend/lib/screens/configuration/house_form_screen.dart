@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/house.dart';
 import '../../providers/house_provider.dart';
 import '../../services/connection_validator.dart';
+import '../../widgets/error_snack_bar.dart';
 
 /// Adds a house, or edits [house]. Saving checks that the server answers.
 class HouseFormScreen extends StatefulWidget {
@@ -72,12 +73,7 @@ class _HouseFormScreenState extends State<HouseFormScreen> {
       navigator.pop();
     } catch (e) {
       final message = e is ArgumentError ? '${e.message}' : e.toString();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(l10n.saveFailed(message)),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
+      messenger.showSnackBar(errorSnackBar(l10n.saveFailed(message)));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

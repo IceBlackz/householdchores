@@ -587,5 +587,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "languageSystem": "Device language"
 }

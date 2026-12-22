@@ -8,6 +8,7 @@ import '../../providers/chore_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/chore_service.dart';
 import '../../utils/error_text.dart';
+import '../../widgets/error_snack_bar.dart';
 
 /// Pops with the ID of the new log when the chore was completed.
 class CompleteChoreScreen extends StatefulWidget {
@@ -116,12 +117,9 @@ class _CompleteChoreScreenState extends State<CompleteChoreScreen> {
   void _showError(Object error) {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.failedToSubmit(errorText(l10n, error))),
-        backgroundColor: Colors.red.shade700,
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(errorSnackBar(l10n.failedToSubmit(errorText(l10n, error))));
   }
 
   Future<void> _submitLog() async {

@@ -458,5 +458,6 @@
   "everyWeeks": "{count, plural, =1{Elke week} other{Elke {count} weken}}",
   "everyMonths": "{count, plural, =1{Elke maand} other{Elke {count} maanden}}",
   "everyQuarters": "{count, plural, =1{Elk kwartaal} other{Elke {count} kwartalen}}",
-  "everyYears": "{count, plural, =1{Elk jaar} other{Elke {count} jaar}}"
+  "everyYears": "{count, plural, =1{Elk jaar} other{Elke {count} jaar}}",
+  "languageSystem": "Taal van apparaat"
 }

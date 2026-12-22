@@ -31,6 +31,7 @@ import '../login/login_screen.dart';
 import '../rooms/rooms_screen.dart';
 import '../settings/dashboard_preferences_screen.dart';
 import 'widgets/chore_list_tile.dart';
+import '../../widgets/error_snack_bar.dart';
 
 enum _DashboardFilter { all, mine, attention, critical }
 
@@ -230,9 +231,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red.shade700),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(errorSnackBar(message));
   }
 
   void _logout() {
@@ -372,7 +371,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       case _DashboardMenuAction.configureHouses:
         await _openHouses();
       case _DashboardMenuAction.language:
-        _showLanguagePicker();
+        await _showLanguagePicker();
       case _DashboardMenuAction.help:
         _showGettingStartedSheet();
       case _DashboardMenuAction.install:
@@ -426,44 +425,42 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  void _showLanguagePicker() {
+  Future<void> _showLanguagePicker() async {
     final l10n = AppLocalizations.of(context)!;
     final localeProvider = context.read<LocaleProvider>();
-    showDialog<void>(
+    // An empty code stands for the device language.
+    final code = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: Text(l10n.selectLanguage),
         children: [
-          _LanguageTile(
-            label: l10n.languageEnglish,
-            locale: const Locale('en'),
-            current: localeProvider.locale,
-            onTap: (locale) {
-              localeProvider.setLocale(locale);
-              Navigator.of(ctx).pop();
-            },
-          ),
-          _LanguageTile(
-            label: l10n.languageDutch,
-            locale: const Locale('nl'),
-            current: localeProvider.locale,
-            onTap: (locale) {
-              localeProvider.setLocale(locale);
-              Navigator.of(ctx).pop();
-            },
-          ),
-          _LanguageTile(
-            label: l10n.languageSpanish,
-            locale: const Locale('es'),
-            current: localeProvider.locale,
-            onTap: (locale) {
-              localeProvider.setLocale(locale);
-              Navigator.of(ctx).pop();
-            },
+          RadioGroup<String>(
+            groupValue: localeProvider.locale?.languageCode ?? '',
+            onChanged: (code) => Navigator.of(ctx).pop(code),
+            child: Column(
+              children: [
+                for (final (code, label) in [
+                  ('', l10n.languageSystem),
+                  ('en', l10n.languageEnglish),
+                  ('nl', l10n.languageDutch),
+                  ('es', l10n.languageSpanish),
+                ])
+                  RadioListTile<String>(value: code, title: Text(label)),
+              ],
+            ),
           ),
         ],
       ),
     );
+    if (code == null) return;
+
+    await (code.isEmpty
+        ? localeProvider.clearLocale()
+        : localeProvider.setLocale(Locale(code)));
+    // Planned reminders contain translated text, so plan them again once the
+    // new language is active.
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) await _syncMobileNotifications();
   }
 
   void _showGettingStartedSheet() {
@@ -829,7 +826,11 @@ class _MenuItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      children: [Icon(icon, size: 20), const SizedBox(width: 12), Text(label)],
+      children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 12),
+        Flexible(child: Text(label)),
+      ],
     );
   }
 }
@@ -1291,40 +1292,6 @@ class _CleanerEmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-
-class _LanguageTile extends StatelessWidget {
-  const _LanguageTile({
-    required this.label,
-    required this.locale,
-    required this.current,
-    required this.onTap,
-  });
-
-  final String label;
-  final Locale locale;
-  final Locale? current;
-  final ValueChanged<Locale> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isSelected = current?.languageCode == locale.languageCode;
-    return SimpleDialogOption(
-      onPressed: () => onTap(locale),
-      child: Row(
-        children: [
-          if (isSelected)
-            const Icon(Icons.check, color: Colors.teal, size: 18)
-          else
-            const SizedBox(width: 18),
-          const SizedBox(width: 8),
-          Text(label),
         ],
       ),
     );

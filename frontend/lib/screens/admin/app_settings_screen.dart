@@ -5,6 +5,7 @@ import '../../services/settings_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/error_text.dart';
 import '../../widgets/settings_section.dart';
+import '../../widgets/error_snack_bar.dart';
 
 class AppSettingsScreen extends StatefulWidget {
   const AppSettingsScreen({super.key});
@@ -70,12 +71,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.failedToSave(errorText(l10n, e))),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(errorSnackBar(l10n.failedToSave(errorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

@@ -8,6 +8,7 @@ import '../../utils/error_text.dart';
 import '../../utils/labels.dart';
 import '../../utils/room_icons.dart';
 import '../add_chore/add_chore_screen.dart';
+import '../../widgets/error_snack_bar.dart';
 
 class RoomsScreen extends StatefulWidget {
   const RoomsScreen({super.key});
@@ -65,12 +66,9 @@ class _RoomsScreenState extends State<RoomsScreen> {
     } catch (e) {
       if (!mounted) return false;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.failedToSave(errorText(l10n, e))),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(errorSnackBar(l10n.failedToSave(errorText(l10n, e))));
       return false;
     }
     if (mounted) await _loadRooms();

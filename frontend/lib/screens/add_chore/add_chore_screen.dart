@@ -11,6 +11,7 @@ import '../../providers/chore_provider.dart';
 import '../../services/chore_service.dart';
 import '../../utils/error_text.dart';
 import '../../utils/labels.dart';
+import '../../widgets/error_snack_bar.dart';
 
 class AddChoreScreen extends StatefulWidget {
   const AddChoreScreen({super.key, this.chore, this.initialRoomId});
@@ -208,19 +209,15 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
             content: Text(
               widget.chore == null ? l10n.choreAdded : l10n.choreUpdated,
             ),
-            backgroundColor: Colors.green,
           ),
         );
         Navigator.of(context).pop(true);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(l10n.failedToSave(errorText(l10n, e))),
-            backgroundColor: Colors.red,
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(errorSnackBar(l10n.failedToSave(errorText(l10n, e))));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);

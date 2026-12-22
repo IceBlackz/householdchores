@@ -2043,6 +2043,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Every year} other{Every {count} years}}'**
   String everyYears(int count);
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Device language'**
+  String get languageSystem;
 }
 
 class _AppLocalizationsDelegate

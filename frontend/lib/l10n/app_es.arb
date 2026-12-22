@@ -458,5 +458,6 @@
   "everyWeeks": "{count, plural, =1{Cada semana} other{Cada {count} semanas}}",
   "everyMonths": "{count, plural, =1{Cada mes} other{Cada {count} meses}}",
   "everyQuarters": "{count, plural, =1{Cada trimestre} other{Cada {count} trimestres}}",
-  "everyYears": "{count, plural, =1{Cada año} other{Cada {count} años}}"
+  "everyYears": "{count, plural, =1{Cada año} other{Cada {count} años}}",
+  "languageSystem": "Idioma del dispositivo"
 }
