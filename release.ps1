@@ -1,141 +1,65 @@
-# Household Chores release script
-# Usage: .\release.ps1 -Version 1.2.0
-# Requires: Flutter in PATH, git in PATH, gh (GitHub CLI) for release upload (optional)
+# Releases a new version.
+# Usage: .\release.ps1 -Version 1.5.0
+#
+# Sets the version everywhere, commits, and pushes a tag. GitHub then tests the
+# code, builds the image with the web app and the signed APK, and publishes it
+# to Docker Hub. See .github/workflows/release.yml.
 param(
   [Parameter(Mandatory)][string]$Version
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
 
-$Root = $PSScriptRoot
-$Frontend = Join-Path $Root "frontend"
-$Backend = Join-Path $Root "backend"
+# Windows PowerShell does not stop when git fails, so check every call.
+function Invoke-Git {
+  & git @args
+  if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed" }
+}
 
-# ---------- 1. Validate version format ----------
+function Update-Text([string]$Path, [string]$Pattern, [string]$Replacement) {
+  $file = Join-Path $PSScriptRoot $Path
+  $text = [IO.File]::ReadAllText($file)
+  if ($text -notmatch $Pattern) { throw "No version found in $Path" }
+  # Written without a byte order mark, unlike Set-Content.
+  [IO.File]::WriteAllText($file, ($text -replace $Pattern, $Replacement))
+}
+
 if ($Version -notmatch '^\d+\.\d+\.\d+$') {
-  Write-Error "Version must be MAJOR.MINOR.PATCH (e.g. 1.2.0)"
-  exit 1
+  throw 'Version must look like 1.5.0'
+}
+$current = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'VERSION')).Trim()
+if ([version]$Version -le [version]$current) {
+  throw "Version must be higher than the current version, $current"
+}
+if ((Invoke-Git rev-parse --abbrev-ref HEAD) -ne 'main') {
+  throw 'Switch to main first: git switch main'
+}
+if (Invoke-Git status --porcelain) {
+  throw 'Commit or undo your changes first'
+}
+Invoke-Git fetch --quiet origin main
+if ((Invoke-Git rev-list --count HEAD..origin/main) -ne '0') {
+  throw 'GitHub has newer changes. Get them first: git pull'
 }
 
-Write-Host ""
-Write-Host "=========================================="
-Write-Host " Releasing Household Chores v$Version"
-Write-Host "=========================================="
-Write-Host ""
+$pubspec = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'frontend/pubspec.yaml'))
+if ($pubspec -notmatch '(?m)^version: [\d.]+\+(\d+)') { throw 'No build number found' }
+# Android only installs an update with a higher build number.
+$build = [int]$Matches[1] + 1
 
-$confirm = Read-Host "Continue? (y/N)"
-if ($confirm -ne 'y') {
-  Write-Host "Aborted."
-  exit 0
-}
+Write-Host "Release $current -> $Version (build $build) and publish it to Docker Hub?"
+if ((Read-Host 'Continue? (y/N)') -ne 'y') { return }
 
-# ---------- 2. Update VERSION file ----------
-Write-Host "[1/6] Updating VERSION file..."
-Set-Content (Join-Path $Root "VERSION") $Version -NoNewline
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'VERSION'), $Version)
+Update-Text 'frontend/pubspec.yaml' '(?m)^version: [\d.]+\+\d+' "version: $Version+$build"
+Update-Text 'frontend/lib/config/app_config.dart' "appVersion = '[^']*'" "appVersion = '$Version'"
+Update-Text 'backend/pb_hooks/version.pb.js' '(version|minAppVersion): "[^"]*"' "`$1: `"$Version`""
 
-# ---------- 3. Update pubspec.yaml ----------
-Write-Host "[2/6] Updating frontend/pubspec.yaml..."
-$pubspecPath = Join-Path $Frontend "pubspec.yaml"
-$pubspec = Get-Content $pubspecPath -Raw
-if ($pubspec -match 'version:\s*\d+\.\d+\.\d+\+(\d+)') {
-  $buildNum = [int]$Matches[1] + 1
-} else {
-  $buildNum = 1
-}
-$pubspec = $pubspec -replace 'version:\s*[\d.]+\+\d+', "version: $Version+$buildNum"
-Set-Content $pubspecPath $pubspec -NoNewline
+Invoke-Git commit --quiet --all --message "Release v$Version"
+Invoke-Git tag --annotate "v$Version" --message "Release v$Version"
+Invoke-Git push --atomic origin main "v$Version"
 
-# ---------- 4. Update app_config.dart ----------
-Write-Host "[3/6] Updating AppConfig.appVersion..."
-$configPath = Join-Path $Frontend "lib\config\app_config.dart"
-$config = Get-Content $configPath -Raw
-$config = $config -replace "appVersion = '[^']*'", "appVersion = '$Version'"
-Set-Content $configPath $config -NoNewline
-
-# ---------- 5. Update pb_hooks/version.pb.js ----------
-Write-Host "[4/6] Updating server version hook..."
-$hookPath = Join-Path $Backend "pb_hooks\version.pb.js"
-$hook = Get-Content $hookPath -Raw
-$hook = $hook -replace 'version: "[^"]*"', "version: `"$Version`""
-$hook = $hook -replace 'minAppVersion: "[^"]*"', "minAppVersion: `"$Version`""
-Set-Content $hookPath $hook -NoNewline
-
-# ---------- 6. Build APK ----------
-Write-Host "[5/6] Building Android APK..."
-Push-Location $Frontend
-flutter pub get
-flutter gen-l10n
-flutter build apk --release
-Pop-Location
-
-$ApkSrc = Join-Path $Frontend "build\app\outputs\flutter-apk\app-release.apk"
-$ApkDest = Join-Path $Root "householdchores-v$Version.apk"
-Copy-Item $ApkSrc $ApkDest
-Write-Host "  APK: $ApkDest"
-
-$DownloadDir = Join-Path $Frontend "web\downloads"
-New-Item -ItemType Directory -Force -Path $DownloadDir | Out-Null
-$ServerApkDest = Join-Path $DownloadDir "householdchores-latest.apk"
-Copy-Item $ApkSrc $ServerApkDest
-Write-Host "  Server download APK: frontend\web\downloads\householdchores-latest.apk"
-
-# ---------- 7. Commit, tag, push ----------
-# The web app is built inside Docker. The generated latest APK is ignored by git
-# but copied into frontend/web/downloads for local server deployments.
-Write-Host "[6/6] Committing and tagging..."
-Push-Location $Root
-git add -A
-git commit -m "Release v$Version
-
-- Bump version to $Version (build $buildNum)
-- Web app built automatically by Docker on next deploy
-- Android APK copied to frontend/web/downloads for server installs
-- Updated server version hook"
-git tag -a "v$Version" -m "Release v$Version"
-git push
-git push --tags
-Pop-Location
-
-# ---------- Optional: GitHub release ----------
-if (Get-Command gh -ErrorAction SilentlyContinue) {
-  Write-Host ""
-  $createRelease = Read-Host "Create GitHub release? (y/N)"
-  if ($createRelease -eq 'y') {
-    gh release create "v$Version" $ApkDest `
-      --title "v$Version" `
-      --notes "## Household Chores v$Version
-
-### Install on Android
-Download ``householdchores-v$Version.apk`` from this release or use your server install page after deployment:
-
-````text
-http://your-server:9011/install.html
-````
-
-Android may ask you to allow installs from your browser.
-
-### Deploy / update server
-````powershell
-git pull
-docker compose up -d --build
-````
-
-The web app on port 9011 is rebuilt automatically."
-    Write-Host "  GitHub release created."
-  }
-} else {
-  Write-Host ""
-  Write-Host "  (Install 'gh' CLI to auto-create GitHub releases)"
-}
-
-Write-Host ""
-Write-Host "=========================================="
-Write-Host " Done! v$Version released."
-Write-Host " APK: householdchores-v$Version.apk"
-Write-Host " Server APK path: frontend\web\downloads\householdchores-latest.apk"
-Write-Host " Web: rebuilt by Docker on next deploy"
-Write-Host "=========================================="
-Write-Host ""
-Write-Host " To deploy the update:"
-Write-Host "   docker compose up -d --build"
-Write-Host ""
+Write-Host ''
+Write-Host "Version $Version is being built. Follow it here (about 15 minutes):"
+Write-Host 'https://github.com/IceBlackz/householdchores/actions'

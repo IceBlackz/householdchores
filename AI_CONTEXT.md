@@ -341,15 +341,7 @@ Useful browser smoke tests:
 
 ## Release Script
 
-`release.ps1`:
-
-- Bumps app/server version references.
-- Builds the Android APK.
-- Copies the release APK to the repository root as `householdchores-vX.Y.Z.apk`.
-- Copies the latest APK to `frontend/web/downloads/householdchores-latest.apk` for server downloads.
-- Commits, tags, pushes, and optionally creates a GitHub release if `gh` is installed.
-
-APK files are ignored by git.
+`release.ps1` runs on a clean `main`. It sets the version in all files, commits, and pushes a tag. GitHub then builds and publishes (`.github/workflows/release.yml`). It does not build anything locally.
 
 ## Security Rules
 

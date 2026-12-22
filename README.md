@@ -638,8 +638,6 @@ http://YOUR-SERVER-IP:9011/downloads/householdchores-latest.apk
 
 That file is generated automatically during the Docker image build and served by the web container. Running `docker compose up -d --build` is enough for a locally built Docker install to expose the APK download.
 
-The release script still copies signed release APKs into the same web downloads path for tagged releases.
-
 ### Build an APK
 
 You need Flutter installed locally for this part.
@@ -657,25 +655,7 @@ The APK will be created under:
 frontend/build/app/outputs/flutter-apk/
 ```
 
-For a signed release, use the project release script from the repo root:
-
-```powershell
-.\release.ps1 -Version 1.3.0
-```
-
-The release script also copies the APK to:
-
-```text
-frontend/web/downloads/householdchores-latest.apk
-```
-
-After that, rebuild the web container:
-
-```powershell
-docker compose up -d --build web
-```
-
-Users can then download it from the install page without installing Flutter.
+This needs the Flutter version named in the `Dockerfile`. To publish a version, see [Publishing a Release](#publishing-a-release): GitHub then builds the APK, and nothing has to be installed on your computer.
 
 ### Sign APKs With Your Own Key
 
@@ -738,7 +718,7 @@ In PowerShell, this copies the keystore as base64:
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("frontend/android/householdchores.jks")) | Set-Clipboard
 ```
 
-Then set the version and push a tag:
+Then run this on the `main` branch. It sets the version and pushes the tag:
 
 ```powershell
 .\release.ps1 -Version 1.5.0
