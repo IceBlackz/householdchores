@@ -6,7 +6,7 @@
 # ---------------------------------------------------------------------------
 # Builds the web app and the Android APK. Runs on amd64 only; the images below
 # work on amd64 and arm64.
-FROM --platform=linux/amd64 eclipse-temurin:21-jdk-noble@sha256:94b1944cddd1829ecf6adec6f7b0dd9eb8727320d91309cf053ee9429baf5630 AS web-builder
+FROM --platform=linux/amd64 eclipse-temurin:24-jdk-noble@sha256:dacac8e9a0df0d2bd24e702b4431132875c249930b70555ebd7ca285b5bee684 AS web-builder
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl git unzip xz-utils zip && \
