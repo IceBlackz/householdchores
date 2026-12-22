@@ -56,7 +56,7 @@ RUN flutter build apk --release && \
     cp build/app/outputs/flutter-apk/app-release.apk build/web/downloads/householdchores-latest.apk
 
 # ---------------------------------------------------------------------------
-FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce AS web
+FROM nginx:1.31.0-alpine@sha256:2f07d83bf561b506400dc183b1b2003803e39efbd22451f848adaba14d28c7c7 AS web
 
 RUN apk upgrade --no-cache
 
@@ -107,7 +107,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 ENTRYPOINT ["/entrypoint.sh"]
 
 # ---------------------------------------------------------------------------
-FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce AS app
+FROM nginx:1.31.0-alpine@sha256:2f07d83bf561b506400dc183b1b2003803e39efbd22451f848adaba14d28c7c7 AS app
 
 RUN apk upgrade --no-cache && \
     apk add --no-cache ca-certificates su-exec tzdata && \
