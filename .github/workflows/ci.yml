@@ -1,4 +1,5 @@
-# Checks every change: formatting, analysis, tests, and known vulnerabilities.
+# Checks every change: formatting, analysis, tests, known vulnerabilities, and
+# whether the web app, the Android app, and the server still build and start.
 name: Checks
 
 on:
@@ -47,3 +48,35 @@ jobs:
         run: |
           docker run --rm -v "$PWD/backend/pocketbase:/src:ro" -w /src golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa \
             go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  build:
+    # A release builds the image itself, so skip it there.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Without the signing key, the APK gets a temporary key. Nothing is
+      # published here.
+      - name: Build the image
+        run: docker build --target app --tag check .
+      - name: Start it and check the web app, the server, and the APK
+        run: |
+          docker run --detach --name check --publish 8080:80 \
+            --security-opt no-new-privileges:true check
+          for _ in $(seq 30); do
+            curl --silent --fail http://localhost:8080/api/health && break
+            sleep 1
+          done
+          version="$(tr -d '[:space:]' < VERSION)"
+          curl --silent --show-error --fail http://localhost:8080/api/householdchores/version |
+            grep --fixed-strings "\"$version\""
+          curl --silent --show-error --fail http://localhost:8080/ | grep --quiet boot.js
+          curl --silent --show-error --fail --head \
+            http://localhost:8080/downloads/householdchores-latest.apk
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:8080/_/)" = 404
+      - name: Show the server log
+        if: failure()
+        run: docker logs check

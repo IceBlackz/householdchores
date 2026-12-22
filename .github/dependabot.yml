@@ -9,6 +9,9 @@ updates:
   - package-ecosystem: gradle
     directory: /frontend/android
     schedule: { interval: monthly }
+    # These depend on each other, so test them together.
+    groups:
+      android: { patterns: ["*"] }
   # PocketBase and the Go libraries it uses.
   - package-ecosystem: gomod
     directory: /backend/pocketbase
@@ -18,6 +21,14 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+    ignore:
+      # Stay on the stable branch of nginx (even numbers, such as 1.30). Move to
+      # the next stable branch by hand, about once a year in spring.
+      - dependency-name: nginx
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Stay on a long-term version of Java (21, then 25).
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
