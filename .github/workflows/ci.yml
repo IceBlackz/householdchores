@@ -38,8 +38,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Scan packages
+      - name: Scan app packages
         run: |
           docker run --rm -v "$PWD:/src:ro" ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612 \
-            scan source --lockfile=/src/frontend/pubspec.lock \
-            --lockfile=/src/backend/pocketbase/go.mod
+            scan source --lockfile=/src/frontend/pubspec.lock
+      # Reports only vulnerable code that PocketBase can actually reach.
+      - name: Scan PocketBase
+        run: |
+          docker run --rm -v "$PWD/backend/pocketbase:/src:ro" -w /src golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa \
+            go run golang.org/x/vuln/cmd/govulncheck@latest ./...
