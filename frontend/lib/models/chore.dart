@@ -22,6 +22,10 @@ class Chore {
     this.defaultAssignee,
     this.onetimeOnlyAssignee,
     this.room,
+    this.oneOff = false,
+    this.dueDate,
+    this.snoozedUntil,
+    this.rotation = const [],
   });
 
   final String id;
@@ -42,6 +46,18 @@ class Chore {
   final AppUser? defaultAssignee;
   final AppUser? onetimeOnlyAssignee;
   final Room? room;
+
+  /// Done once and then gone, instead of repeating.
+  final bool oneOff;
+
+  /// Only used by one-off chores.
+  final DateTime? dueDate;
+  final DateTime? snoozedUntil;
+
+  /// User IDs that take turns, in order. Fewer than two means no rotation.
+  final List<String> rotation;
+
+  bool get hasRotation => rotation.length > 1;
 
   bool get hasOneTimeOverride => onetimeOnlyAssignee != null;
   AppUser? get activeAssignee => onetimeOnlyAssignee ?? defaultAssignee;
@@ -152,6 +168,10 @@ class Chore {
       defaultAssignee: defaultAssignee,
       onetimeOnlyAssignee: onetimeOnlyAssignee,
       room: room,
+      oneOff: record.getBoolValue('one_off'),
+      dueDate: parseIsoDay(record.getStringValue('due_date')),
+      snoozedUntil: parseIsoDay(record.getStringValue('snoozed_until')),
+      rotation: record.getListValue<String>('rotation'),
     );
   }
 }

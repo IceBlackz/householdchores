@@ -12,8 +12,8 @@
 
 routerAdd("GET", "/api/householdchores/version", (e) => {
   return e.json(200, {
-    version: "1.2.0",
-    minAppVersion: "1.2.0",
+    version: "1.3.0",
+    minAppVersion: "1.3.0",
     appName: "householdchores",
   });
 });

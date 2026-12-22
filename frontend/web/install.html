@@ -201,11 +201,16 @@
         <div class="actions">
           <button id="installButton" class="primary" hidden>Install web app</button>
           <a class="secondary" href="/downloads/householdchores-latest.apk">Download Android APK</a>
+          <a id="connectButton" class="secondary" href="#">Connect the installed app</a>
           <a class="secondary" href="/">Open web app</a>
         </div>
         <p id="installHint" class="muted">
           If the install button does not appear, use your browser menu and choose <strong>Install app</strong>
           or <strong>Add to Home Screen</strong>.
+        </p>
+        <p class="muted">
+          Already installed the Android app? Tap <strong>Connect the installed app</strong> on that phone to
+          fill in the server address for you.
         </p>
         <p class="muted">
           This web app will connect to: <code id="backendUrl">detecting...</code>
@@ -248,32 +253,6 @@
   </main>
 
   <script src="/config.js"></script>
-  <script>
-    let deferredPrompt;
-    const installButton = document.getElementById('installButton');
-
-    window.addEventListener('beforeinstallprompt', (event) => {
-      event.preventDefault();
-      deferredPrompt = event;
-      installButton.hidden = false;
-    });
-
-    installButton.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      installButton.hidden = true;
-    });
-
-    const configuredBackend = window.HOUSEHOLDCHORES_CONFIG?.backendUrl;
-    const isLocalDev =
-      window.location.port === '9011' &&
-      ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
-    const defaultBackend = isLocalDev
-      ? `${window.location.protocol}//${window.location.hostname}:9010`
-      : window.location.origin;
-    document.getElementById('backendUrl').textContent = configuredBackend || defaultBackend;
-  </script>
+  <script src="/install.js"></script>
 </body>
 </html>

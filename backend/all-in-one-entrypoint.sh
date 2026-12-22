@@ -12,11 +12,7 @@ shutdown() {
 
 trap shutdown INT TERM
 
-if [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
-  /pb/pocketbase superuser upsert "$ADMIN_EMAIL" "$ADMIN_PASSWORD"
-fi
-
-/pb/pocketbase serve --http=0.0.0.0:9010 &
+/start-pocketbase.sh &
 PB_PID="$!"
 
 nginx -g "daemon off;" &

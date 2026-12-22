@@ -13,28 +13,18 @@ void main() {
 
   List<PlannedReminder> plan(
     Chore chore, {
-    DateTime? due,
-    DateTime? max,
+    DateTime? completed,
     NotificationSettings settings = const NotificationSettings(),
   }) {
     return ReminderPlanner(
       settings: settings,
       l10n: l10n,
       currentUserId: 'alice',
-    ).plan(
-      chores: [chore],
-      dueDates: {chore.id: ?due},
-      maxDueDates: {chore.id: ?max},
-      now: now,
-    );
+    ).plan(chores: [chore], completions: {chore.id: ?completed}, now: now);
   }
 
   test('plans ahead for a chore that is not due yet', () {
-    final reminders = plan(
-      testChore(),
-      due: DateTime(2026, 5, 14, 20),
-      max: DateTime(2026, 5, 21),
-    );
+    final reminders = plan(testChore(), completed: DateTime(2026, 5, 7, 20));
 
     expect(reminders.map((r) => r.at), [
       DateTime(2026, 5, 14, 8),
@@ -51,11 +41,7 @@ void main() {
   });
 
   test('repeats daily for late and never completed chores', () {
-    final late = plan(
-      testChore(),
-      due: DateTime(2026, 5, 1),
-      max: DateTime(2026, 5, 8),
-    ).single;
+    final late = plan(testChore(), completed: DateTime(2026, 4, 24)).single;
     expect(late.repeatsDaily, isTrue);
     expect(late.at, DateTime(2026, 5, 11, 8));
     expect(late.title, 'Past deadline: Vacuum');
@@ -66,7 +52,7 @@ void main() {
   });
 
   test('skips a due-today reminder whose time has passed', () {
-    final reminders = plan(testChore(), due: DateTime(2026, 5, 10));
+    final reminders = plan(testChore(), completed: DateTime(2026, 5, 3));
     expect(reminders.first.at, DateTime(2026, 5, 11, 8));
     expect(reminders.first.title, 'Overdue: Vacuum');
   });
@@ -107,7 +93,22 @@ void main() {
       settings: const NotificationSettings(),
       l10n: l10n,
       currentUserId: 'alice',
-    ).plan(chores: chores, dueDates: {}, maxDueDates: {}, now: now);
+    ).plan(chores: chores, completions: {}, now: now);
     expect(reminders, hasLength(ReminderPlanner.maxReminders));
+  });
+
+  test('a snoozed chore is quiet until its day', () {
+    final reminders = plan(
+      testChore(snoozedUntil: DateTime(2026, 5, 13)),
+      completed: DateTime(2026, 4, 1),
+    );
+    expect(reminders.first.at, DateTime(2026, 5, 13, 8));
+    expect(reminders.first.title, 'Past deadline: Vacuum');
+  });
+
+  test('one-off chores remind on their date, and never without one', () {
+    final dated = plan(testChore(oneOff: true, dueDate: DateTime(2026, 5, 20)));
+    expect(dated.first.at, DateTime(2026, 5, 20, 8));
+    expect(plan(testChore(oneOff: true)), isEmpty);
   });
 }

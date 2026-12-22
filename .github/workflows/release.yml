@@ -1,0 +1,77 @@
+# Publishes a version. Push a tag such as v1.3.0, and this tests the code,
+# builds the image for amd64 and arm64, and pushes it to Docker Hub.
+#
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   DOCKERHUB_USERNAME       Docker Hub account name
+#   DOCKERHUB_TOKEN          access token with Read & Write permission
+#   ANDROID_KEYSTORE_BASE64  householdchores.jks as base64
+#   ANDROID_KEY_PROPERTIES   the text of key.properties
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches the version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match VERSION ($version)"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # An APK signed with another key cannot update installed apps, so stop
+      # instead of publishing one.
+      - name: Install the Android signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PROPERTIES: ${{ secrets.ANDROID_KEY_PROPERTIES }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PROPERTIES" ]; then
+            echo "::error::The Android signing secrets are missing"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE" | base64 -d > frontend/android/householdchores.jks
+          printf '%s\n' "$PROPERTIES" > frontend/android/key.properties
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # No build cache: a cache would store the layer with the signing key.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: app
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: |
+            iceblackz/householdchores:${{ env.VERSION }}
+            iceblackz/householdchores:latest

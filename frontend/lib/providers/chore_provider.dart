@@ -1,52 +1,111 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pocketbase/pocketbase.dart';
 import '../constants/app_constants.dart';
 import '../models/chore.dart';
+import '../models/chore_snapshot.dart';
 import '../models/due_state.dart';
+import '../models/pending_completion.dart';
 import '../services/chore_service.dart';
+import '../services/offline_store.dart';
 import '../services/pocketbase_service.dart';
+import '../utils/calendar.dart';
+import '../utils/connection.dart';
+
+/// Photos are too large to keep on the device, so they need a connection.
+class PhotoNeedsConnection implements Exception {
+  const PhotoNeedsConnection();
+}
+
+class CompletionResult {
+  const CompletionResult(this.logId, {required this.isQueued});
+
+  final String logId;
+
+  /// Saved on this device, and sent once the server can be reached.
+  final bool isQueued;
+}
 
 class ChoreProvider extends ChangeNotifier {
   ChoreProvider(this._choreService);
 
   static const _requestTimeout = Duration(seconds: 20);
   static const _realtimeDebounce = Duration(milliseconds: 400);
+  static const _retryDelay = Duration(seconds: 30);
 
   final ChoreService _choreService;
 
   List<Chore> _chores = [];
-  Map<String, DateTime> _dueDates = {};
-  Map<String, DateTime> _maxDueDates = {};
+  Map<String, DateTime> _serverCompletions = {};
+  List<PendingCompletion> _pending = [];
+  int _rejectedCompletions = 0;
   bool _hasLoaded = false;
   Object? _error;
   int _dataVersion = 0;
 
+  OfflineStore? _store;
   String _currentUserId = '';
   // Incremented by [reset] so results of an earlier session are discarded.
   int _session = 0;
   Future<void>? _activeRefresh;
   bool _refreshQueued = false;
   Timer? _realtimeTimer;
+  Timer? _retryTimer;
   UnsubscribeFunc? _unsubscribeChores;
   UnsubscribeFunc? _unsubscribeLogs;
 
-  /// False until the first successful load, so later refreshes can keep
-  /// showing the current list.
+  /// False until there is something to show, from the server or the device.
   bool get hasLoaded => _hasLoaded;
+
+  /// Why the last refresh failed, or null when the list is up to date.
   Object? get error => _error;
 
   /// Changes whenever new chore data was loaded.
   int get dataVersion => _dataVersion;
 
-  /// Chores that apply in the current season.
-  List<Chore> get chores =>
-      _chores.where((c) => c.isInSeason(currentSeason())).toList();
+  /// Completions that still have to be sent.
+  int get pendingCount => _pending.length;
+
+  /// Number of offline completions the server refused, for example because the
+  /// chore was deleted. Reading it resets the count.
+  int takeRejectedCompletions() {
+    final count = _rejectedCompletions;
+    _rejectedCompletions = 0;
+    return count;
+  }
+
+  /// Latest completion per chore, including the ones not sent yet.
+  Map<String, DateTime> get completions =>
+      _completions ??= Map.unmodifiable(_mergeCompletions());
+  Map<String, DateTime>? _completions;
+
+  Map<String, DateTime> _mergeCompletions() {
+    final result = {..._serverCompletions};
+    for (final item in _pending) {
+      final known = result[item.choreId];
+      if (known == null || known.isBefore(item.completedAt)) {
+        result[item.choreId] = item.completedAt;
+      }
+    }
+    return result;
+  }
+
+  /// Chores to do in the current season. Finished one-off chores are left out.
+  List<Chore> get chores {
+    final season = seasonOf(DateTime.now());
+    final done = completions;
+    return _chores
+        .where((c) => c.oneOff ? !done.containsKey(c.id) : c.isInSeason(season))
+        .toList();
+  }
 
   /// Chores that are paused until their season starts.
-  List<Chore> get outOfSeasonChores =>
-      _chores.where((c) => !c.isInSeason(currentSeason())).toList();
+  List<Chore> get outOfSeasonChores {
+    final season = seasonOf(DateTime.now());
+    return _chores.where((c) => !c.oneOff && !c.isInSeason(season)).toList();
+  }
 
   Chore? choreById(String id) {
     for (final chore in _chores) {
@@ -55,21 +114,30 @@ class ChoreProvider extends ChangeNotifier {
     return null;
   }
 
-  /// Null when the chore was never completed.
-  DateTime? dueDate(String choreId) => _dueDates[choreId];
-  DateTime? maxDueDate(String choreId) => _maxDueDates[choreId];
-  Map<String, DateTime> get dueDates => Map.unmodifiable(_dueDates);
-  Map<String, DateTime> get maxDueDates => Map.unmodifiable(_maxDueDates);
+  ChoreStatus status(Chore chore) => choreStatus(chore, completions[chore.id]);
 
-  DueState dueState(String choreId) =>
-      dueStateFor(_dueDates[choreId], _maxDueDates[choreId]);
-
-  static String currentSeason() {
-    final month = DateTime.now().month;
-    if (month >= 3 && month <= 5) return 'Spring';
-    if (month >= 6 && month <= 8) return 'Summer';
-    if (month >= 9 && month <= 11) return 'Autumn';
-    return 'Winter';
+  /// Shows the chores saved on this device, so the app is useful right away
+  /// and without a connection.
+  Future<void> openOffline(String userId) async {
+    final session = _session;
+    _currentUserId = userId;
+    final store = _store = OfflineStore(
+      serverUrl: PocketBaseService().client.baseURL,
+      userId: userId,
+    );
+    final pending = await store.loadPending();
+    final json = await store.loadSnapshot();
+    if (session != _session) return;
+    _pending = pending;
+    _completions = null;
+    if (json != null && !_hasLoaded) {
+      try {
+        _show(ChoreSnapshot.fromJson(json));
+      } catch (_) {
+        // Written by another app version. The server has the real data.
+      }
+    }
+    notifyListeners();
   }
 
   Future<void> initRealtime(String userId) async {
@@ -117,10 +185,15 @@ class ChoreProvider extends ChangeNotifier {
   void reset() {
     _session++;
     _realtimeTimer?.cancel();
+    _retryTimer?.cancel();
     unawaited(_cancelSubscriptions());
+    unawaited(_store?.clearSnapshot());
+    _store = null;
     _chores = [];
-    _dueDates = {};
-    _maxDueDates = {};
+    _serverCompletions = {};
+    _pending = [];
+    _completions = null;
+    _rejectedCompletions = 0;
     _hasLoaded = false;
     _error = null;
     _currentUserId = '';
@@ -130,6 +203,7 @@ class ChoreProvider extends ChangeNotifier {
   void dispose() {
     _session++;
     _realtimeTimer?.cancel();
+    _retryTimer?.cancel();
     unawaited(_cancelSubscriptions());
     super.dispose();
   }
@@ -157,57 +231,87 @@ class ChoreProvider extends ChangeNotifier {
 
   Future<void> _load() async {
     final session = _session;
-    final userId = _currentUserId;
+    _retryTimer?.cancel();
 
     try {
-      final chores = await _choreService.fetchChores().timeout(_requestTimeout);
-      final completions = await _choreService.fetchLatestCompletions().timeout(
+      await _sendPending(session);
+      final snapshot = await _choreService.fetchSnapshot().timeout(
         _requestTimeout,
       );
       if (session != _session) return;
-
-      final dueDates = <String, DateTime>{};
-      final maxDueDates = <String, DateTime>{};
-      final activeSeason = currentSeason();
-
-      for (final chore in chores) {
-        final completed = completions[chore.id];
-        if (completed == null) continue;
-        dueDates[chore.id] = chore.nextDueDate(completed, activeSeason);
-        maxDueDates[chore.id] = chore.maxDueDate(completed);
-      }
-
-      // Own chores first, then never completed, then by due date.
-      chores.sort((a, b) {
-        final aIsMine = a.activeAssigneeId == userId;
-        final bIsMine = b.activeAssigneeId == userId;
-        if (aIsMine != bIsMine) return aIsMine ? -1 : 1;
-        final aDue = dueDates[a.id];
-        final bDue = dueDates[b.id];
-        if (aDue == null || bDue == null) {
-          if (aDue == null && bDue == null) return a.title.compareTo(b.title);
-          return aDue == null ? -1 : 1;
-        }
-        return aDue.compareTo(bDue);
-      });
-
-      _chores = chores;
-      _dueDates = dueDates;
-      _maxDueDates = maxDueDates;
-      _hasLoaded = true;
+      _show(snapshot);
       _error = null;
-      _dataVersion++;
+      unawaited(_store?.saveSnapshot(snapshot.toJson()));
     } catch (e) {
       if (session != _session) return;
       _error = e;
+      if (isConnectionError(e)) {
+        _retryTimer = Timer(_retryDelay, () => refresh(_currentUserId));
+      }
     }
     notifyListeners();
   }
 
+  void _show(ChoreSnapshot snapshot) {
+    _serverCompletions = snapshot.completions;
+    _completions = null;
+    _chores = [...snapshot.chores]..sort(_compare);
+    _hasLoaded = true;
+    _dataVersion++;
+  }
+
+  // Own chores first, then what is late or never done, then by day.
+  int _compare(Chore a, Chore b) {
+    final aIsMine = a.activeAssigneeId == _currentUserId;
+    final bIsMine = b.activeAssigneeId == _currentUserId;
+    if (aIsMine != bIsMine) return aIsMine ? -1 : 1;
+    final aDue = status(a).due;
+    final bDue = status(b).due;
+    if (aDue == null || bDue == null) {
+      if (aDue == null && bDue == null) return a.title.compareTo(b.title);
+      return aDue == null ? -1 : 1;
+    }
+    final byDay = aDue.compareTo(bDue);
+    return byDay != 0 ? byDay : a.title.compareTo(b.title);
+  }
+
+  Future<void> _sendPending(int session) async {
+    for (final item in [..._pending]) {
+      try {
+        await _choreService.sendCompletion(item).timeout(_requestTimeout);
+      } on ClientException catch (e) {
+        if (isConnectionError(e) ||
+            e.statusCode == 401 ||
+            e.statusCode == 429) {
+          rethrow;
+        }
+        if (session == _session) _rejectedCompletions++;
+      }
+      if (session != _session) return;
+      await _setPending([..._pending]..removeWhere((p) => p.id == item.id));
+    }
+  }
+
+  Future<void> _setPending(List<PendingCompletion> pending) async {
+    _pending = pending;
+    _completions = null;
+    await _store?.savePending(pending);
+  }
+
+  static String _newId() {
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    final random = Random.secure();
+    return String.fromCharCodes([
+      for (var i = 0; i < 15; i++)
+        alphabet.codeUnitAt(random.nextInt(alphabet.length)),
+    ]);
+  }
+
   /// [completedBy] defaults to [currentUserId] but can be any user ID
   /// when marking a chore done on behalf of someone else.
-  /// Returns the log ID, which [undoCompletion] accepts.
-  Future<String> completeChore(
+  ///
+  /// Without a connection the completion is kept on the device and sent later.
+  Future<CompletionResult> completeChore(
     String choreId,
     String currentUserId, {
     String? completedBy,
@@ -215,33 +319,56 @@ class ChoreProvider extends ChangeNotifier {
     XFile? photoAfter,
     String notes = '',
   }) async {
-    final logId = await _choreService.completeChore(
-      choreId,
+    final completion = PendingCompletion(
+      id: _newId(),
+      choreId: choreId,
       completedBy: completedBy ?? currentUserId,
-      photoBefore: photoBefore,
-      photoAfter: photoAfter,
+      completedAt: DateTime.now(),
       notes: notes,
-      clearOneTimeAssignee: choreById(choreId)?.hasOneTimeOverride ?? true,
     );
+    final hasPhotos = photoBefore != null || photoAfter != null;
+
+    try {
+      final request = _choreService.sendCompletion(
+        completion,
+        photoBefore: photoBefore,
+        photoAfter: photoAfter,
+      );
+      await (hasPhotos ? request : request.timeout(_requestTimeout));
+    } catch (e) {
+      if (!isConnectionError(e)) rethrow;
+      if (hasPhotos) throw const PhotoNeedsConnection();
+      await _setPending([..._pending, completion]);
+      _dataVersion++;
+      _error = e;
+      _retryTimer?.cancel();
+      _retryTimer = Timer(_retryDelay, () => refresh(_currentUserId));
+      notifyListeners();
+      return CompletionResult(completion.id, isQueued: true);
+    }
     await refresh(currentUserId);
-    return logId;
+    return CompletionResult(completion.id, isQueued: false);
   }
 
-  /// Removes a completion again. [chore] is the chore as it was before, so a
-  /// one-time assignee can be put back.
-  Future<void> undoCompletion(
-    String logId,
-    Chore chore,
-    String currentUserId, {
-    required bool canEditChore,
-  }) async {
-    await _choreService.deleteLog(logId);
-    final oneTime = chore.onetimeOnlyAssignee;
-    if (oneTime != null && canEditChore) {
-      await _choreService.updateChore(chore.id, {
-        'onetimeonly_assignee': oneTime.id,
-      });
+  /// Removes a completion again. The server puts the chore back as it was.
+  Future<void> undoCompletion(String logId, String currentUserId) async {
+    if (_pending.any((item) => item.id == logId)) {
+      await _setPending([..._pending]..removeWhere((p) => p.id == logId));
+      _dataVersion++;
+      notifyListeners();
+      return;
     }
+    await _choreService.deleteLog(logId);
+    await refresh(currentUserId);
+  }
+
+  /// Puts a chore off until [day], or ends the snooze when null.
+  Future<void> snoozeChore(
+    String choreId,
+    DateTime? day,
+    String currentUserId,
+  ) async {
+    await _choreService.snoozeChore(choreId, day);
     await refresh(currentUserId);
   }
 

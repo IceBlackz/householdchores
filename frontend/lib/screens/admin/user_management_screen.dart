@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_user.dart';
@@ -363,7 +363,7 @@ class _UserDialogState extends State<_UserDialog> {
                     validator: (v) {
                       if (!_isEditing || _changePassword) {
                         if (v == null || v.isEmpty) return l10n.requiredField;
-                        if (v.length < 8) return l10n.passwordTooShort;
+                        if (v.length < 10) return l10n.passwordTooShort;
                       }
                       return null;
                     },

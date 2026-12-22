@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/chore.dart';
 import '../../../models/due_state.dart';
@@ -6,18 +6,18 @@ import '../../../utils/calendar.dart';
 import '../../../utils/labels.dart';
 import '../../../utils/room_icons.dart';
 
-enum _ChoreTileAction { history, edit, delete }
+enum _ChoreTileAction { snooze, history, edit, delete }
 
 class ChoreListTile extends StatelessWidget {
   const ChoreListTile({
     super.key,
     required this.chore,
-    required this.dueDate,
-    required this.maxDueDate,
+    required this.status,
     required this.currentUserId,
     required this.onTap,
     this.outOfSeason = false,
     this.isCompleting = false,
+    this.onSnooze,
     this.onEdit,
     this.onDelete,
     this.onHistory,
@@ -26,15 +26,14 @@ class ChoreListTile extends StatelessWidget {
 
   final Chore chore;
 
-  /// Null when the chore was never completed.
-  final DateTime? dueDate;
-  final DateTime? maxDueDate;
+  final ChoreStatus status;
   final String currentUserId;
   final VoidCallback? onTap;
 
   /// Shows the season instead of a due date.
   final bool outOfSeason;
   final bool isCompleting;
+  final VoidCallback? onSnooze;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final VoidCallback? onHistory;
@@ -47,7 +46,7 @@ class ChoreListTile extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isMine = chore.activeAssigneeId == currentUserId;
     final assignee = chore.activeAssignee;
-    final state = dueStateFor(dueDate, maxDueDate);
+    final state = status.state;
     final isCritical = !outOfSeason && state == DueState.critical;
     final mutedColor = colorScheme.onSurfaceVariant;
 
@@ -60,11 +59,11 @@ class ChoreListTile extends StatelessWidget {
         : switch (state) {
             DueState.neverCompleted => (l10n.neverCompleted, shade(Colors.red)),
             DueState.critical => (
-              l10n.pastDeadline(-daysBetween(today, maxDueDate!)),
+              l10n.pastDeadline(-daysBetween(today, status.deadline!)),
               isDark ? Colors.red.shade200 : Colors.red.shade900,
             ),
             DueState.overdue => (
-              l10n.overdue(-daysBetween(today, dueDate!)),
+              l10n.overdue(-daysBetween(today, status.due!)),
               isDark ? Colors.orange.shade300 : Colors.orange.shade900,
             ),
             DueState.dueToday => (
@@ -72,9 +71,14 @@ class ChoreListTile extends StatelessWidget {
               isDark ? Colors.orange.shade300 : Colors.orange.shade900,
             ),
             DueState.upcoming => (
-              l10n.dueInDays(daysBetween(today, dueDate!)),
+              l10n.dueInDays(daysBetween(today, status.due!)),
               shade(Colors.green),
             ),
+            DueState.snoozed => (
+              l10n.snoozedUntil(dayLabel(context, status.due!)),
+              mutedColor,
+            ),
+            DueState.anytime => (l10n.groupAnytime, mutedColor),
           };
 
     // Blended with the surface, so the card stays opaque.
@@ -128,16 +132,28 @@ class ChoreListTile extends StatelessWidget {
                       tooltip: l10n.quickComplete,
                       onPressed: onQuickComplete,
                     ),
-                  if (onHistory != null || onEdit != null || onDelete != null)
+                  if (onSnooze != null ||
+                      onHistory != null ||
+                      onEdit != null ||
+                      onDelete != null)
                     PopupMenuButton<_ChoreTileAction>(
                       tooltip: l10n.taskActions,
                       icon: const Icon(Icons.more_vert),
                       onSelected: (action) => switch (action) {
+                        _ChoreTileAction.snooze => onSnooze?.call(),
                         _ChoreTileAction.history => onHistory?.call(),
                         _ChoreTileAction.edit => onEdit?.call(),
                         _ChoreTileAction.delete => onDelete?.call(),
                       },
                       itemBuilder: (context) => [
+                        if (onSnooze != null)
+                          PopupMenuItem(
+                            value: _ChoreTileAction.snooze,
+                            child: _ActionMenuItem(
+                              icon: Icons.snooze,
+                              label: l10n.notToday,
+                            ),
+                          ),
                         if (onHistory != null)
                           PopupMenuItem(
                             value: _ChoreTileAction.history,
@@ -199,6 +215,18 @@ class ChoreListTile extends StatelessWidget {
                       icon: Icons.person,
                       label: assignee?.displayName ?? l10n.unassigned,
                       color: assignee == null ? mutedColor : shade(Colors.teal),
+                    ),
+                  if (chore.hasRotation)
+                    _MetaChip(
+                      icon: Icons.autorenew,
+                      label: l10n.takeTurns,
+                      color: mutedColor,
+                    ),
+                  if (chore.oneOff)
+                    _MetaChip(
+                      icon: Icons.looks_one_outlined,
+                      label: l10n.oneOffShort,
+                      color: mutedColor,
                     ),
                   if (chore.room != null)
                     _MetaChip(

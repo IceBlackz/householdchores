@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
@@ -17,7 +17,9 @@ import '../../services/notification_service.dart';
 import '../../services/pocketbase_service.dart';
 import '../../services/reminder_planner.dart';
 import '../../services/settings_service.dart';
+import '../../utils/calendar.dart';
 import '../../utils/error_text.dart';
+import '../../utils/labels.dart';
 import '../../utils/room_icons.dart';
 import '../admin/app_settings_screen.dart';
 import '../add_chore/add_chore_screen.dart';
@@ -31,6 +33,7 @@ import '../login/login_screen.dart';
 import '../rooms/rooms_screen.dart';
 import '../settings/dashboard_preferences_screen.dart';
 import 'widgets/chore_list_tile.dart';
+import 'widgets/snooze_sheet.dart';
 import '../../widgets/error_snack_bar.dart';
 
 enum _DashboardFilter { all, mine, attention, critical }
@@ -61,9 +64,12 @@ class _DashboardScreenState extends State<DashboardScreen>
   DashboardPreferences _dashboardPreferences = const DashboardPreferences();
   List<Room> _rooms = [];
   String? _activeRoomId;
-  StreamSubscription<String>? _notificationSubscription;
+  StreamSubscription<ReminderAction>? _notificationSubscription;
   late final ChoreProvider _choreProvider;
   final Set<String> _completing = {};
+  final _searchController = TextEditingController();
+  bool _isSearching = false;
+  bool _showLater = false;
   int _syncedDataVersion = -1;
   bool _leaving = false;
 
@@ -80,12 +86,16 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Future<void> _start() async {
     unawaited(_loadDashboardPreferences());
-    if (!await _checkSession()) return;
+    // Show the last known list first, so a slow or missing connection never
+    // leaves an empty screen.
+    await _choreProvider.openOffline(_userId);
+    if (!mounted || !await _checkSession()) return;
     // The menu depends on roles, which the refreshed session may have changed.
     setState(() {});
 
-    _notificationSubscription = NotificationService.instance.completeActions
-        .listen(_completeChoreFromNotification);
+    _notificationSubscription = NotificationService.instance.actions.listen(
+      _runReminderAction,
+    );
     unawaited(_loadRooms());
     await _choreProvider.refresh(_userId);
     if (!mounted) return;
@@ -167,6 +177,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void dispose() {
     _notificationSubscription?.cancel();
+    _searchController.dispose();
     _choreProvider.removeListener(_syncRemindersOnNewData);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -175,8 +186,20 @@ class _DashboardScreenState extends State<DashboardScreen>
   Future<void> _refresh() => _choreProvider.refresh(_userId);
 
   void _syncRemindersOnNewData() {
-    if (_leaving || _choreProvider.dataVersion == _syncedDataVersion) return;
+    if (_leaving) return;
+    // The server refused the login, for example after a password change.
+    if (!context.read<AuthService>().isLoggedIn) {
+      unawaited(_checkSession());
+      return;
+    }
+    final rejected = _choreProvider.takeRejectedCompletions();
+    if (rejected > 0) {
+      _showError(AppLocalizations.of(context)!.completionsRejected(rejected));
+    }
+    if (_choreProvider.dataVersion == _syncedDataVersion) return;
     _syncedDataVersion = _choreProvider.dataVersion;
+    // Rooms could not be loaded when the app was opened without a connection.
+    if (_rooms.isEmpty && _choreProvider.error == null) unawaited(_loadRooms());
     unawaited(_syncMobileNotifications());
   }
 
@@ -196,8 +219,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             currentUserId: _userId,
           ).plan(
             chores: _choreProvider.chores,
-            dueDates: _choreProvider.dueDates,
-            maxDueDates: _choreProvider.maxDueDates,
+            completions: _choreProvider.completions,
           );
       await NotificationService.instance.schedule(
         reminders,
@@ -219,14 +241,20 @@ class _DashboardScreenState extends State<DashboardScreen>
       debugPrint('Could not initialize notifications: $e');
     }
     if (!mounted) return;
-    final choreId = NotificationService.instance.takePendingCompleteAction();
-    if (choreId != null) await _completeChoreFromNotification(choreId);
+    final action = NotificationService.instance.takePendingAction();
+    if (action != null) await _runReminderAction(action);
   }
 
-  Future<void> _completeChoreFromNotification(String choreId) async {
+  Future<void> _runReminderAction(ReminderAction action) async {
     if (!mounted) return;
-    final chore = _choreProvider.choreById(choreId);
-    if (chore != null) await _quickCompleteChore(chore);
+    final chore = _choreProvider.choreById(action.choreId);
+    if (chore == null) return;
+    switch (action.type) {
+      case ReminderActionType.complete:
+        await _quickCompleteChore(chore);
+      case ReminderActionType.snooze:
+        await _saveSnooze(chore, addDays(dateOnly(DateTime.now()), 1));
+    }
   }
 
   void _showError(String message) {
@@ -253,8 +281,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     final l10n = AppLocalizations.of(context)!;
 
     try {
-      final logId = await _choreProvider.completeChore(chore.id, _userId);
-      if (mounted) _showCompletionSuccess(chore, logId);
+      final result = await _choreProvider.completeChore(chore.id, _userId);
+      if (mounted) _showCompletionSuccess(result);
     } catch (e) {
       _showError(l10n.failedToSubmit(errorText(l10n, e)));
     } finally {
@@ -263,7 +291,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  void _showCompletionSuccess(Chore chore, String logId) {
+  void _showCompletionSuccess(CompletionResult result) {
     final l10n = AppLocalizations.of(context)!;
     final celebrate = _dashboardPreferences.celebrationsEnabled;
     if (celebrate) HapticFeedback.mediumImpact();
@@ -271,27 +299,28 @@ class _DashboardScreenState extends State<DashboardScreen>
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(celebrate ? l10n.celebration1 : l10n.taskCompleted),
+          content: Text(
+            result.isQueued
+                ? l10n.savedOffline
+                : celebrate
+                ? l10n.celebration1
+                : l10n.taskCompleted,
+          ),
           duration: const Duration(seconds: 6),
           persist: false,
           action: SnackBarAction(
             label: l10n.undo,
-            onPressed: () => _undoCompletion(chore, logId),
+            onPressed: () => _undoCompletion(result.logId),
           ),
         ),
       );
   }
 
-  Future<void> _undoCompletion(Chore chore, String logId) async {
+  Future<void> _undoCompletion(String logId) async {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     try {
-      await _choreProvider.undoCompletion(
-        logId,
-        chore,
-        _userId,
-        canEditChore: !context.read<AuthService>().isCurrentUserCleaner,
-      );
+      await _choreProvider.undoCompletion(logId, _userId);
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
@@ -309,10 +338,33 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _openComplete(Chore chore) async {
-    final logId = await Navigator.of(context).push<String>(
+    final result = await Navigator.of(context).push<CompletionResult>(
       MaterialPageRoute(builder: (_) => CompleteChoreScreen(chore: chore)),
     );
-    if (logId != null && mounted) _showCompletionSuccess(chore, logId);
+    if (result != null && mounted) _showCompletionSuccess(result);
+  }
+
+  Future<void> _snooze(Chore chore) async {
+    final choice = await showSnoozeSheet(
+      context,
+      isSnoozed: _choreProvider.status(chore).state == DueState.snoozed,
+    );
+    if (choice != null && mounted) await _saveSnooze(chore, choice.day);
+  }
+
+  Future<void> _saveSnooze(Chore chore, DateTime? day) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await _choreProvider.snoozeChore(chore.id, day, _userId);
+      if (!mounted || day == null) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(l10n.snoozeSaved(dayLabel(context, day)))),
+        );
+    } catch (e) {
+      _showError(l10n.failedToSave(errorText(l10n, e)));
+    }
   }
 
   void _openHistory(Chore chore) {
@@ -510,9 +562,28 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
+  bool _matchesSearch(Chore chore) {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return true;
+    return [
+      chore.title,
+      chore.description,
+      chore.room?.name ?? '',
+      chore.activeAssignee?.displayName ?? '',
+    ].any((text) => text.toLowerCase().contains(query));
+  }
+
+  void _toggleSearch() {
+    setState(() {
+      _isSearching = !_isSearching;
+      if (!_isSearching) _searchController.clear();
+    });
+  }
+
   bool _matchesFilters(Chore chore, String userId, bool isCleaner) {
     if (_activeRoomId != null && chore.room?.id != _activeRoomId) return false;
-    final state = _choreProvider.dueState(chore.id);
+    if (!_matchesSearch(chore)) return false;
+    final state = _choreProvider.status(chore).state;
     return switch (_workloadFilter) {
       _DashboardFilter.all => true,
       _DashboardFilter.mine => isCleaner || chore.activeAssigneeId == userId,
@@ -547,18 +618,24 @@ class _DashboardScreenState extends State<DashboardScreen>
         .where((c) => c.activeAssigneeId == currentUserId)
         .length;
     final needsAttention = chores
-        .where((c) => provider.dueState(c.id).needsAttention)
+        .where((c) => provider.status(c).needsAttention)
         .length;
     final critical = chores
-        .where((c) => provider.dueState(c.id) == DueState.critical)
+        .where((c) => provider.status(c).state == DueState.critical)
         .length;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.householdChores),
         actions: [
-          // House switcher
-          if (!isCleaner)
+          IconButton(
+            tooltip: l10n.search,
+            isSelected: _isSearching,
+            icon: const Icon(Icons.search),
+            selectedIcon: const Icon(Icons.search_off),
+            onPressed: _toggleSearch,
+          ),
+          if (!isCleaner && houseProvider.houses.length > 1)
             PopupMenuButton<String>(
               tooltip: l10n.switchHouse,
               icon: const Icon(Icons.home_outlined),
@@ -701,11 +778,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                       userName: authService.currentUserName,
                     ),
                   ),
-                  if (provider.error != null)
+                  if (provider.error != null || provider.pendingCount > 0)
                     SliverToBoxAdapter(
                       child: ListTile(
                         leading: const Icon(Icons.cloud_off),
                         title: Text(l10n.connectionProblem),
+                        subtitle: provider.pendingCount == 0
+                            ? null
+                            : Text(
+                                l10n.pendingCompletions(provider.pendingCount),
+                              ),
                         trailing: TextButton(
                           onPressed: _refresh,
                           child: Text(l10n.retry),
@@ -742,6 +824,23 @@ class _DashboardScreenState extends State<DashboardScreen>
                         },
                       ),
                     ),
+                    if (_isSearching)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                          child: TextField(
+                            controller: _searchController,
+                            autofocus: true,
+                            textInputAction: TextInputAction.search,
+                            onChanged: (_) => setState(() {}),
+                            decoration: InputDecoration(
+                              hintText: l10n.searchHint,
+                              prefixIcon: const Icon(Icons.search),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                      ),
                     if (!isCleaner)
                       SliverToBoxAdapter(
                         child: _RoomFilterBar(
@@ -755,14 +854,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     if (visibleChores.isEmpty && outOfSeason.isEmpty)
                       const SliverToBoxAdapter(child: _FilteredEmptyState())
                     else
-                      SliverList.builder(
-                        itemCount: visibleChores.length,
-                        itemBuilder: (context, index) => _buildTile(
-                          visibleChores[index],
-                          currentUserId,
-                          isCleaner,
-                        ),
-                      ),
+                      ..._buildGroups(visibleChores, currentUserId, isCleaner),
                     if (outOfSeason.isNotEmpty)
                       SliverToBoxAdapter(
                         child: ExpansionTile(
@@ -791,6 +883,59 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
+  List<Widget> _buildGroups(List<Chore> chores, String userId, bool isCleaner) {
+    final l10n = AppLocalizations.of(context)!;
+    final groups = <ChoreGroup, List<Chore>>{};
+    for (final chore in chores) {
+      groups
+          .putIfAbsent(_choreProvider.status(chore).group(), () => [])
+          .add(chore);
+    }
+    final isFiltered =
+        _workloadFilter != _DashboardFilter.all ||
+        _activeRoomId != null ||
+        _searchController.text.trim().isNotEmpty;
+
+    return [
+      if (!isFiltered && !groups.containsKey(ChoreGroup.today))
+        SliverToBoxAdapter(
+          child: ListTile(
+            leading: Icon(
+              Icons.task_alt,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            title: Text(l10n.allDoneToday),
+          ),
+        ),
+      for (final group in ChoreGroup.values)
+        if (groups[group] case final items?) ...[
+          SliverToBoxAdapter(
+            child: _GroupHeader(
+              label: switch (group) {
+                ChoreGroup.today => l10n.groupToday,
+                ChoreGroup.thisWeek => l10n.groupThisWeek,
+                ChoreGroup.later => l10n.groupLater,
+                ChoreGroup.anytime => l10n.groupAnytime,
+              },
+              count: items.length,
+              // Only the far future is folded away, and never while looking
+              // for something.
+              isExpanded: group == ChoreGroup.later && !isFiltered
+                  ? _showLater
+                  : null,
+              onTap: () => setState(() => _showLater = !_showLater),
+            ),
+          ),
+          if (group != ChoreGroup.later || isFiltered || _showLater)
+            SliverList.builder(
+              itemCount: items.length,
+              itemBuilder: (context, index) =>
+                  _buildTile(items[index], userId, isCleaner),
+            ),
+        ],
+    ];
+  }
+
   Widget _buildTile(
     Chore chore,
     String userId,
@@ -800,8 +945,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     return ChoreListTile(
       key: ValueKey(chore.id),
       chore: chore,
-      dueDate: _choreProvider.dueDate(chore.id),
-      maxDueDate: _choreProvider.maxDueDate(chore.id),
+      status: _choreProvider.status(chore),
       currentUserId: userId,
       outOfSeason: outOfSeason,
       isCompleting: _completing.contains(chore.id),
@@ -810,9 +954,62 @@ class _DashboardScreenState extends State<DashboardScreen>
           _dashboardPreferences.quickCompleteEnabled && !outOfSeason
           ? () => _quickCompleteChore(chore)
           : null,
+      onSnooze: isCleaner || outOfSeason ? null : () => _snooze(chore),
       onEdit: isCleaner ? null : () => _openAddChore(chore: chore),
       onDelete: isCleaner ? null : () => _confirmDelete(chore),
       onHistory: isCleaner ? null : () => _openHistory(chore),
+    );
+  }
+}
+
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({
+    required this.label,
+    required this.count,
+    required this.isExpanded,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+
+  /// Null when the group cannot be folded.
+  final bool? isExpanded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      expanded: isExpanded,
+      button: isExpanded != null,
+      child: InkWell(
+        onTap: isExpanded == null ? null : onTap,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            isExpanded == null ? 14 : 12,
+            16,
+            isExpanded == null ? 4 : 12,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$label ($count)',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              if (isExpanded != null)
+                Icon(isExpanded! ? Icons.expand_less : Icons.expand_more),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

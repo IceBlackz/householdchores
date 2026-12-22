@@ -4,7 +4,7 @@ import '../constants/app_constants.dart';
 import '../models/app_user.dart';
 import 'pocketbase_service.dart';
 
-enum AuthFailure { invalidCredentials, unreachable, other }
+enum AuthFailure { invalidCredentials, unreachable, tooManyAttempts, other }
 
 class AuthException implements Exception {
   const AuthException(this.failure, this.message);
@@ -52,6 +52,11 @@ class AuthService {
         throw const AuthException(
           AuthFailure.invalidCredentials,
           'Incorrect email or password.',
+        );
+      } else if (e.statusCode == 429) {
+        throw const AuthException(
+          AuthFailure.tooManyAttempts,
+          'Too many attempts.',
         );
       } else if (e.statusCode == 0) {
         throw const AuthException(

@@ -27,3 +27,26 @@ DateTime addMonths(DateTime base, int months) {
   final day = base.day > lastDay ? lastDay : base.day;
   return DateTime(base.year, base.month + months, day, base.hour, base.minute);
 }
+
+String seasonOf(DateTime date) => switch (date.month) {
+  >= 3 && <= 5 => 'Spring',
+  >= 6 && <= 8 => 'Summer',
+  >= 9 && <= 11 => 'Autumn',
+  _ => 'Winter',
+};
+
+/// Formats a calendar day the way the server stores it: 2026-12-22.
+String isoDay(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}'
+    '-${day.month.toString().padLeft(2, '0')}'
+    '-${day.day.toString().padLeft(2, '0')}';
+
+DateTime? parseIsoDay(String value) {
+  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value);
+  if (match == null) return null;
+  return DateTime(
+    int.parse(match[1]!),
+    int.parse(match[2]!),
+    int.parse(match[3]!),
+  );
+}

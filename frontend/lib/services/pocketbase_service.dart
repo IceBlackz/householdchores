@@ -41,6 +41,30 @@ class PocketBaseService {
     );
   }
 
+  Future<String>? _fileToken;
+  DateTime _fileTokenExpires = DateTime(0);
+  PocketBase? _fileTokenClient;
+
+  /// Photos are private: viewing one needs a short-lived token.
+  Future<String> fileToken() {
+    final now = DateTime.now();
+    if (_fileToken == null ||
+        now.isAfter(_fileTokenExpires) ||
+        !identical(_fileTokenClient, client)) {
+      _fileTokenClient = client;
+      // Tokens are valid for three minutes.
+      _fileTokenExpires = now.add(const Duration(minutes: 2));
+      final token = client.files.getToken();
+      _fileToken = token;
+      token.ignore();
+      token.onError((_, _) {
+        _fileToken = null;
+        return '';
+      }).ignore();
+    }
+    return _fileToken!;
+  }
+
   /// Builds the URL for a file stored in PocketBase.
   String fileUrl(String collectionId, String recordId, String filename) {
     return '${client.baseURL}/api/files/$collectionId/$recordId/$filename';

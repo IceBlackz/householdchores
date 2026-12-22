@@ -3,8 +3,12 @@ services:
     image: iceblackz/householdchores:latest
     container_name: householdchores
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "9011:80"
+      # Admin panel, for your home network only. Never forward this port to the
+      # internet; the web port serves everything the app needs.
       - "9010:9010"
     environment:
       ADMIN_EMAIL: "admin@example.com"

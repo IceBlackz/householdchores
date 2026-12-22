@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../constants/app_constants.dart';
@@ -7,8 +7,8 @@ import '../../models/app_user.dart';
 import '../../models/chore.dart';
 import '../../models/chore_presets.dart';
 import '../../models/room.dart';
-import '../../providers/chore_provider.dart';
 import '../../services/chore_service.dart';
+import '../../utils/calendar.dart';
 import '../../utils/error_text.dart';
 import '../../utils/labels.dart';
 import '../../widgets/error_snack_bar.dart';
@@ -53,6 +53,9 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
   String? _selectedOneTimeAssigneeId;
   final Set<String> _selectedRoomIds = {};
   bool _cleanerEnabled = false;
+  bool _oneOff = false;
+  DateTime? _dueDate;
+  final List<String> _rotation = [];
   bool _isLoadingUsers = true;
   bool _isLoadingRooms = true;
   bool _isSaving = false;
@@ -86,6 +89,15 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
       _selectedDefaultAssigneeId = chore.defaultAssignee?.id;
       _selectedOneTimeAssigneeId = chore.onetimeOnlyAssignee?.id;
       _cleanerEnabled = chore.cleanerEnabled;
+      _oneOff = chore.oneOff;
+      _dueDate = chore.dueDate;
+      _rotation.addAll(chore.rotation);
+      // One-off chores have no interval; offer the usual defaults instead.
+      if (chore.intervalDesiredDays < 1) {
+        _desiredIntervalController.text =
+            '${AppConstants.defaultDesiredIntervalDays}';
+        _maxIntervalController.text = '${AppConstants.defaultMaxIntervalDays}';
+      }
       if (chore.room != null) _selectedRoomIds.add(chore.room!.id);
       _springOverrideController.text = (chore.seasonSpringOverride ?? 0)
           .toString();
@@ -108,6 +120,7 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
       if (mounted) {
         setState(() {
           _users = users;
+          _rotation.removeWhere((id) => !users.any((u) => u.id == id));
           if (_selectedDefaultAssigneeId != null &&
               !_users.any((u) => u.id == _selectedDefaultAssigneeId)) {
             _selectedDefaultAssigneeId = null;
@@ -160,7 +173,30 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
       _maxIntervalController.text = template.maxInterval.toString();
       _selectedIntervalUnit = template.intervalUnit;
       _selectedSeason = AppConstants.seasons.first;
+      _oneOff = false;
     });
+  }
+
+  void _toggleRotation(String userId, bool selected) {
+    setState(() {
+      selected ? _rotation.add(userId) : _rotation.remove(userId);
+      if (_rotation.length > 1 &&
+          !_rotation.contains(_selectedDefaultAssigneeId)) {
+        _selectedDefaultAssigneeId = _rotation.first;
+      }
+    });
+  }
+
+  Future<void> _pickDueDate() async {
+    final today = dateOnly(DateTime.now());
+    final initial = _dueDate ?? today;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: initial.isBefore(today) ? initial : today,
+      lastDate: addDays(today, 3 * 365),
+    );
+    if (picked != null && mounted) setState(() => _dueDate = picked);
   }
 
   Future<void> _saveChore() async {
@@ -172,10 +208,13 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
       final body = <String, dynamic>{
         'title': _titleController.text.trim(),
         'description': _descController.text.trim(),
-        'interval_desired_days': int.parse(_desiredIntervalController.text),
-        'interval_max_days': int.parse(_maxIntervalController.text),
+        'one_off': _oneOff,
+        'due_date': _oneOff && _dueDate != null ? isoDay(_dueDate!) : '',
+        'rotation': !_oneOff && _rotation.length > 1 ? _rotation : <String>[],
+        'interval_desired_days': _parseOverride(_desiredIntervalController),
+        'interval_max_days': _parseOverride(_maxIntervalController),
         'interval_unit': _selectedIntervalUnit,
-        'season': _selectedSeason,
+        'season': _oneOff ? 'All' : _selectedSeason,
         'default_assignee': _selectedDefaultAssigneeId ?? '',
         'onetimeonly_assignee': _selectedOneTimeAssigneeId ?? '',
         'cleaner_enabled': _cleanerEnabled,
@@ -242,8 +281,7 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isPaused =
-        _selectedSeason != 'All' &&
-        _selectedSeason != ChoreProvider.currentSeason();
+        _selectedSeason != 'All' && _selectedSeason != seasonOf(DateTime.now());
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.chore == null ? l10n.addNewChore : l10n.editChore),
@@ -306,13 +344,51 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
               maxLines: 4,
             ),
             const SizedBox(height: 16),
+            Card(
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    secondary: const Icon(Icons.looks_one_outlined),
+                    title: Text(l10n.oneOff),
+                    subtitle: Text(l10n.oneOffBody),
+                    value: _oneOff,
+                    onChanged: (value) => setState(() => _oneOff = value),
+                  ),
+                  if (_oneOff)
+                    ListTile(
+                      leading: const Icon(Icons.event_outlined),
+                      title: Text(l10n.oneOffDate),
+                      subtitle: Text(
+                        _dueDate == null
+                            ? l10n.noDate
+                            : dayLabel(context, _dueDate!),
+                      ),
+                      trailing: _dueDate == null
+                          ? null
+                          : IconButton(
+                              tooltip: l10n.clearDate,
+                              icon: const Icon(Icons.close),
+                              onPressed: () => setState(() => _dueDate = null),
+                            ),
+                      onTap: _pickDueDate,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
             if (_isLoadingUsers)
               const Center(child: LinearProgressIndicator())
             else ...[
               DropdownButtonFormField<String?>(
+                // Rebuilds when the rotation picks the first person.
+                key: ValueKey(('assignee', _selectedDefaultAssigneeId)),
                 initialValue: _selectedDefaultAssigneeId,
                 isExpanded: true,
-                decoration: InputDecoration(labelText: l10n.defaultAssignee),
+                decoration: InputDecoration(
+                  labelText: !_oneOff && _rotation.length > 1
+                      ? l10n.whoseTurn
+                      : l10n.defaultAssignee,
+                ),
                 items: [
                   DropdownMenuItem(
                     value: null,
@@ -328,6 +404,14 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
                 onChanged: (v) =>
                     setState(() => _selectedDefaultAssigneeId = v),
               ),
+              if (!_oneOff && _users.length > 1) ...[
+                const SizedBox(height: 16),
+                _RotationSelector(
+                  users: _users,
+                  rotation: _rotation,
+                  onChanged: _toggleRotation,
+                ),
+              ],
               const SizedBox(height: 16),
               DropdownButtonFormField<String?>(
                 initialValue: _selectedOneTimeAssigneeId,
@@ -376,118 +460,120 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
                 },
               ),
             const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: TextFormField(
-                    controller: _desiredIntervalController,
-                    decoration: InputDecoration(
-                      labelText: l10n.desiredInterval,
+            if (!_oneOff) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TextFormField(
+                      controller: _desiredIntervalController,
+                      decoration: InputDecoration(
+                        labelText: l10n.desiredInterval,
+                      ),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: _digitsOnly,
+                      validator: (v) => _validateInterval(l10n, v),
                     ),
-                    keyboardType: TextInputType.number,
-                    inputFormatters: _digitsOnly,
-                    validator: (v) => _validateInterval(l10n, v),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: DropdownButtonFormField<String>(
-                    // Rebuilds when a template changes the unit.
-                    key: ValueKey(_selectedIntervalUnit),
-                    isExpanded: true,
-                    initialValue: _selectedIntervalUnit,
-                    decoration: InputDecoration(labelText: l10n.unitLabel),
-                    items: IntervalUnits.all
-                        .map(
-                          (u) => DropdownMenuItem(
-                            value: u,
-                            child: Text(intervalUnitLabel(l10n, u)),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) =>
-                        setState(() => _selectedIntervalUnit = v!),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: TextFormField(
-                    controller: _maxIntervalController,
-                    decoration: InputDecoration(labelText: l10n.maxDeadline),
-                    keyboardType: TextInputType.number,
-                    inputFormatters: _digitsOnly,
-                    validator: (v) => _validateDeadline(l10n, v),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              key: ValueKey(_selectedSeason),
-              initialValue: _selectedSeason,
-              decoration: InputDecoration(
-                labelText: l10n.season,
-                helperText: isPaused ? l10n.outOfSeasonHint : null,
-                helperMaxLines: 3,
-              ),
-              items: AppConstants.seasons
-                  .map(
-                    (s) => DropdownMenuItem(
-                      value: s,
-                      child: Text(seasonLabel(l10n, s)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: DropdownButtonFormField<String>(
+                      // Rebuilds when a template changes the unit.
+                      key: ValueKey(_selectedIntervalUnit),
+                      isExpanded: true,
+                      initialValue: _selectedIntervalUnit,
+                      decoration: InputDecoration(labelText: l10n.unitLabel),
+                      items: IntervalUnits.all
+                          .map(
+                            (u) => DropdownMenuItem(
+                              value: u,
+                              child: Text(intervalUnitLabel(l10n, u)),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) =>
+                          setState(() => _selectedIntervalUnit = v!),
                     ),
-                  )
-                  .toList(),
-              onChanged: (v) => setState(() => _selectedSeason = v!),
-            ),
-            const SizedBox(height: 8),
-            ExpansionTile(
-              title: Text(l10n.seasonOverrides),
-              subtitle: Text(
-                l10n.seasonOverridesSubtitle,
-                style: const TextStyle(fontSize: 12),
-              ),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Column(
-                    children: [
-                      _SeasonOverrideField(
-                        label: l10n.spring,
-                        hint: l10n.seasonFieldHint,
-                        controller: _springOverrideController,
-                        unit: intervalUnitLabel(l10n, _selectedIntervalUnit),
-                      ),
-                      const SizedBox(height: 8),
-                      _SeasonOverrideField(
-                        label: l10n.summer,
-                        hint: l10n.seasonFieldHint,
-                        controller: _summerOverrideController,
-                        unit: intervalUnitLabel(l10n, _selectedIntervalUnit),
-                      ),
-                      const SizedBox(height: 8),
-                      _SeasonOverrideField(
-                        label: l10n.autumn,
-                        hint: l10n.seasonFieldHint,
-                        controller: _autumnOverrideController,
-                        unit: intervalUnitLabel(l10n, _selectedIntervalUnit),
-                      ),
-                      const SizedBox(height: 8),
-                      _SeasonOverrideField(
-                        label: l10n.winter,
-                        hint: l10n.seasonFieldHint,
-                        controller: _winterOverrideController,
-                        unit: intervalUnitLabel(l10n, _selectedIntervalUnit),
-                      ),
-                    ],
                   ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: TextFormField(
+                      controller: _maxIntervalController,
+                      decoration: InputDecoration(labelText: l10n.maxDeadline),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: _digitsOnly,
+                      validator: (v) => _validateDeadline(l10n, v),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                key: ValueKey(_selectedSeason),
+                initialValue: _selectedSeason,
+                decoration: InputDecoration(
+                  labelText: l10n.season,
+                  helperText: isPaused ? l10n.outOfSeasonHint : null,
+                  helperMaxLines: 3,
                 ),
-              ],
-            ),
+                items: AppConstants.seasons
+                    .map(
+                      (s) => DropdownMenuItem(
+                        value: s,
+                        child: Text(seasonLabel(l10n, s)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) => setState(() => _selectedSeason = v!),
+              ),
+              const SizedBox(height: 8),
+              ExpansionTile(
+                title: Text(l10n.seasonOverrides),
+                subtitle: Text(
+                  l10n.seasonOverridesSubtitle,
+                  style: const TextStyle(fontSize: 12),
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Column(
+                      children: [
+                        _SeasonOverrideField(
+                          label: l10n.spring,
+                          hint: l10n.seasonFieldHint,
+                          controller: _springOverrideController,
+                          unit: intervalUnitLabel(l10n, _selectedIntervalUnit),
+                        ),
+                        const SizedBox(height: 8),
+                        _SeasonOverrideField(
+                          label: l10n.summer,
+                          hint: l10n.seasonFieldHint,
+                          controller: _summerOverrideController,
+                          unit: intervalUnitLabel(l10n, _selectedIntervalUnit),
+                        ),
+                        const SizedBox(height: 8),
+                        _SeasonOverrideField(
+                          label: l10n.autumn,
+                          hint: l10n.seasonFieldHint,
+                          controller: _autumnOverrideController,
+                          unit: intervalUnitLabel(l10n, _selectedIntervalUnit),
+                        ),
+                        const SizedBox(height: 8),
+                        _SeasonOverrideField(
+                          label: l10n.winter,
+                          hint: l10n.seasonFieldHint,
+                          controller: _winterOverrideController,
+                          unit: intervalUnitLabel(l10n, _selectedIntervalUnit),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 32),
             _isSaving
                 ? const Center(child: CircularProgressIndicator())
@@ -501,6 +587,59 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
                       style: const TextStyle(fontSize: 18),
                     ),
                   ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RotationSelector extends StatelessWidget {
+  const _RotationSelector({
+    required this.users,
+    required this.rotation,
+    required this.onChanged,
+  });
+
+  final List<AppUser> users;
+  final List<String> rotation;
+  final void Function(String userId, bool selected) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.takeTurns, style: textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(l10n.takeTurnsBody, style: textTheme.bodySmall),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final user in users.where((user) => !user.isCleaner))
+                  FilterChip(
+                    showCheckmark: false,
+                    avatar: rotation.contains(user.id)
+                        ? CircleAvatar(
+                            child: Text(
+                              '${rotation.indexOf(user.id) + 1}',
+                              style: textTheme.labelSmall,
+                            ),
+                          )
+                        : null,
+                    label: Text(user.displayName),
+                    selected: rotation.contains(user.id),
+                    onSelected: (selected) => onChanged(user.id, selected),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

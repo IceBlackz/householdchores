@@ -3,10 +3,10 @@ import 'runtime_config.dart';
 
 class AppConfig {
   /// The current app version. Updated automatically by release.ps1.
-  static const String appVersion = '1.2.0';
+  static const String appVersion = '1.3.0';
 
-  /// Minimum server MAJOR version this app requires.
-  static const int minServerMajorVersion = 1;
+  /// Oldest server this app works with.
+  static const String minServerVersion = '1.3.0';
 
   /// Returns the backend URL.
   /// On web: uses config.js when set. Otherwise:

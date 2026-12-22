@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../config/app_config.dart';
@@ -95,6 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
           errorSnackBar(switch (e.failure) {
             AuthFailure.invalidCredentials => l10n.incorrectCredentials,
             AuthFailure.unreachable => l10n.cannotConnect,
+            AuthFailure.tooManyAttempts => l10n.tooManyAttempts,
             AuthFailure.other => l10n.loginFailed(e.message),
           }),
         );

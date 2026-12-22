@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -79,8 +79,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -88,9 +87,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -799,7 +796,7 @@ abstract class AppLocalizations {
   /// No description provided for @passwordTooShort.
   ///
   /// In en, this message translates to:
-  /// **'Password must be at least 8 characters'**
+  /// **'Use at least 10 characters'**
   String get passwordTooShort;
 
   /// No description provided for @cannotDeleteSelf.
@@ -1099,7 +1096,7 @@ abstract class AppLocalizations {
   /// No description provided for @installApp.
   ///
   /// In en, this message translates to:
-  /// **'Install app'**
+  /// **'Install or connect a phone'**
   String get installApp;
 
   /// No description provided for @allRooms.
@@ -2049,6 +2046,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Device language'**
   String get languageSystem;
+
+  /// No description provided for @notToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Not today'**
+  String get notToday;
+
+  /// No description provided for @snoozeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When will you do it?'**
+  String get snoozeTitle;
+
+  /// No description provided for @snoozeTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get snoozeTomorrow;
+
+  /// No description provided for @snoozeWeekend.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturday'**
+  String get snoozeWeekend;
+
+  /// No description provided for @snoozeNextWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Monday'**
+  String get snoozeNextWeek;
+
+  /// No description provided for @snoozePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a day'**
+  String get snoozePick;
+
+  /// No description provided for @snoozeEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to its normal day'**
+  String get snoozeEnd;
+
+  /// No description provided for @snoozedUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Put off to {day}'**
+  String snoozedUntil(String day);
+
+  /// No description provided for @snoozeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {day}.'**
+  String snoozeSaved(String day);
+
+  /// No description provided for @groupToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get groupToday;
+
+  /// No description provided for @groupThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get groupThisWeek;
+
+  /// No description provided for @groupLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get groupLater;
+
+  /// No description provided for @groupAnytime.
+  ///
+  /// In en, this message translates to:
+  /// **'Anytime'**
+  String get groupAnytime;
+
+  /// No description provided for @allDoneToday.
+  ///
+  /// In en, this message translates to:
+  /// **'All done for today!'**
+  String get allDoneToday;
+
+  /// No description provided for @search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chores, rooms or people'**
+  String get searchHint;
+
+  /// No description provided for @oneOff.
+  ///
+  /// In en, this message translates to:
+  /// **'One-off chore'**
+  String get oneOff;
+
+  /// No description provided for @oneOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappears from the list once it is done.'**
+  String get oneOffBody;
+
+  /// No description provided for @oneOffShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get oneOffShort;
+
+  /// No description provided for @oneOffDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Do it on'**
+  String get oneOffDate;
+
+  /// No description provided for @noDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get noDate;
+
+  /// No description provided for @clearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove date'**
+  String get clearDate;
+
+  /// No description provided for @takeTurns.
+  ///
+  /// In en, this message translates to:
+  /// **'Take turns'**
+  String get takeTurns;
+
+  /// No description provided for @takeTurnsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two or more people in the order they take turns. After each completion it is the next person\'s turn.'**
+  String get takeTurnsBody;
+
+  /// No description provided for @whoseTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Whose turn is it now'**
+  String get whoseTurn;
+
+  /// No description provided for @savedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It is sent once you are back online.'**
+  String get savedOffline;
+
+  /// No description provided for @pendingCompletions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 completion waiting to be sent.} other{{count} completions waiting to be sent.}}'**
+  String pendingCompletions(int count);
+
+  /// No description provided for @completionsRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 offline completion could not be saved, because the chore no longer exists.} other{{count} offline completions could not be saved, because the chores no longer exist.}}'**
+  String completionsRejected(int count);
+
+  /// No description provided for @photoNeedsConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos need a connection. Try again later, or complete it without photos.'**
+  String get photoNeedsConnection;
+
+  /// No description provided for @connectPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a phone'**
+  String get connectPhone;
+
+  /// No description provided for @connectPhoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this code with the camera of the other phone. It opens a page to download the app and connect it to this server.'**
+  String get connectPhoneBody;
+
+  /// No description provided for @connectQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to this server?'**
+  String get connectQuestion;
+
+  /// No description provided for @connectQuestionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{url}\n\nOnly continue if you know this server. You will log in there with your household account.'**
+  String connectQuestionBody(String url);
+
+  /// No description provided for @connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connect;
+
+  /// No description provided for @tooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a minute and try again.'**
+  String get tooManyAttempts;
 }
 
 class _AppLocalizationsDelegate

@@ -11,8 +11,6 @@ class NotificationSettings {
     this.quietHoursEnd = '07:00',
     this.reminderTime = '08:00',
     this.escalationDays = 2,
-    this.homeAssistantDueRemindersEnabled = false,
-    this.homeAssistantWebhookUrl = '',
   });
 
   static const settingsKey = 'notification_settings';
@@ -28,8 +26,6 @@ class NotificationSettings {
   final String quietHoursEnd;
   final String reminderTime;
   final int escalationDays;
-  final bool homeAssistantDueRemindersEnabled;
-  final String homeAssistantWebhookUrl;
 
   NotificationSettings copyWith({
     bool? mobileNotificationsEnabled,
@@ -43,8 +39,6 @@ class NotificationSettings {
     String? quietHoursEnd,
     String? reminderTime,
     int? escalationDays,
-    bool? homeAssistantDueRemindersEnabled,
-    String? homeAssistantWebhookUrl,
   }) {
     return NotificationSettings(
       mobileNotificationsEnabled:
@@ -59,11 +53,6 @@ class NotificationSettings {
       quietHoursEnd: quietHoursEnd ?? this.quietHoursEnd,
       reminderTime: reminderTime ?? this.reminderTime,
       escalationDays: escalationDays ?? this.escalationDays,
-      homeAssistantDueRemindersEnabled:
-          homeAssistantDueRemindersEnabled ??
-          this.homeAssistantDueRemindersEnabled,
-      homeAssistantWebhookUrl:
-          homeAssistantWebhookUrl ?? this.homeAssistantWebhookUrl,
     );
   }
 
@@ -81,9 +70,6 @@ class NotificationSettings {
       quietHoursEnd: map['quietHoursEnd'] as String? ?? '07:00',
       reminderTime: map['reminderTime'] as String? ?? '08:00',
       escalationDays: map['escalationDays'] as int? ?? 2,
-      homeAssistantDueRemindersEnabled:
-          map['homeAssistantDueRemindersEnabled'] as bool? ?? false,
-      homeAssistantWebhookUrl: map['homeAssistantWebhookUrl'] as String? ?? '',
     );
   }
 
@@ -100,8 +86,6 @@ class NotificationSettings {
       'quietHoursEnd': quietHoursEnd,
       'reminderTime': reminderTime,
       'escalationDays': escalationDays,
-      'homeAssistantDueRemindersEnabled': homeAssistantDueRemindersEnabled,
-      'homeAssistantWebhookUrl': homeAssistantWebhookUrl,
     };
   }
 }

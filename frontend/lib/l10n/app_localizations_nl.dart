@@ -401,7 +401,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get passwordsDoNotMatch => 'Wachtwoorden komen niet overeen';
 
   @override
-  String get passwordTooShort => 'Wachtwoord moet minimaal 8 tekens hebben';
+  String get passwordTooShort => 'Gebruik minstens 10 tekens';
 
   @override
   String get cannotDeleteSelf => 'Je kunt je eigen account niet verwijderen';
@@ -567,7 +567,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get roomsTitle => 'Kamers en focuszones';
 
   @override
-  String get installApp => 'App installeren';
+  String get installApp => 'App installeren of verbinden';
 
   @override
   String get allRooms => 'Alle kamers';
@@ -1136,4 +1136,138 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get languageSystem => 'Taal van apparaat';
+
+  @override
+  String get notToday => 'Niet vandaag';
+
+  @override
+  String get snoozeTitle => 'Wanneer doe je het wel?';
+
+  @override
+  String get snoozeTomorrow => 'Morgen';
+
+  @override
+  String get snoozeWeekend => 'Zaterdag';
+
+  @override
+  String get snoozeNextWeek => 'Maandag';
+
+  @override
+  String get snoozePick => 'Kies een dag';
+
+  @override
+  String get snoozeEnd => 'Terug naar de gewone dag';
+
+  @override
+  String snoozedUntil(String day) {
+    return 'Uitgesteld tot $day';
+  }
+
+  @override
+  String snoozeSaved(String day) {
+    return 'Verplaatst naar $day.';
+  }
+
+  @override
+  String get groupToday => 'Vandaag';
+
+  @override
+  String get groupThisWeek => 'Deze week';
+
+  @override
+  String get groupLater => 'Later';
+
+  @override
+  String get groupAnytime => 'Wanneer het uitkomt';
+
+  @override
+  String get allDoneToday => 'Alles gedaan voor vandaag!';
+
+  @override
+  String get search => 'Zoeken';
+
+  @override
+  String get searchHint => 'Zoek taken, kamers of personen';
+
+  @override
+  String get oneOff => 'Eenmalige taak';
+
+  @override
+  String get oneOffBody => 'Verdwijnt van de lijst zodra hij klaar is.';
+
+  @override
+  String get oneOffShort => 'Eenmalig';
+
+  @override
+  String get oneOffDate => 'Doen op';
+
+  @override
+  String get noDate => 'Geen datum';
+
+  @override
+  String get clearDate => 'Datum verwijderen';
+
+  @override
+  String get takeTurns => 'Om de beurt';
+
+  @override
+  String get takeTurnsBody =>
+      'Kies twee of meer personen in de volgorde van de beurten. Na elke voltooiing is de volgende aan de beurt.';
+
+  @override
+  String get whoseTurn => 'Wie is nu aan de beurt';
+
+  @override
+  String get savedOffline =>
+      'Opgeslagen op dit apparaat. Wordt verstuurd zodra je weer online bent.';
+
+  @override
+  String pendingCompletions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voltooiingen wachten op verzending.',
+      one: '1 voltooiing wacht op verzending.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String completionsRejected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count offline voltooiingen konden niet worden opgeslagen, omdat de taken niet meer bestaan.',
+      one:
+          '1 offline voltooiing kon niet worden opgeslagen, omdat de taak niet meer bestaat.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get photoNeedsConnection =>
+      'Voor foto\'s is verbinding nodig. Probeer het later, of voltooi zonder foto\'s.';
+
+  @override
+  String get connectPhone => 'Telefoon verbinden';
+
+  @override
+  String get connectPhoneBody =>
+      'Scan deze code met de camera van de andere telefoon. Er opent een pagina om de app te downloaden en met deze server te verbinden.';
+
+  @override
+  String get connectQuestion => 'Verbinden met deze server?';
+
+  @override
+  String connectQuestionBody(String url) {
+    return '$url\n\nGa alleen door als je deze server kent. Je logt er in met je huishoudaccount.';
+  }
+
+  @override
+  String get connect => 'Verbinden';
+
+  @override
+  String get tooManyAttempts =>
+      'Te veel pogingen. Wacht een minuut en probeer het opnieuw.';
 }

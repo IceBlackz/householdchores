@@ -15,6 +15,9 @@ Chore testChore({
   int? winterOverride,
   AppUser? assignee = alice,
   AppUser? oneTime,
+  bool oneOff = false,
+  DateTime? dueDate,
+  DateTime? snoozedUntil,
 }) {
   return Chore(
     id: id,
@@ -28,5 +31,8 @@ Chore testChore({
     seasonWinterOverride: winterOverride,
     defaultAssignee: assignee,
     onetimeOnlyAssignee: oneTime,
+    oneOff: oneOff,
+    dueDate: dueDate,
+    snoozedUntil: snoozedUntil,
   );
 }

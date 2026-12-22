@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'package:pocketbase/pocketbase.dart';
 import '../l10n/app_localizations.dart';
+import '../providers/chore_provider.dart' show PhotoNeedsConnection;
 
 /// Turns an exception into a message a household member can act on.
 String errorText(AppLocalizations l10n, Object error) {
+  if (error is TimeoutException) return l10n.cannotConnect;
+  if (error is PhotoNeedsConnection) return l10n.photoNeedsConnection;
   if (error is! ClientException) return error.toString();
 
   switch (error.statusCode) {
@@ -11,6 +15,8 @@ String errorText(AppLocalizations l10n, Object error) {
     case 401:
     case 403:
       return l10n.noPermission;
+    case 429:
+      return l10n.tooManyAttempts;
     case 413:
       return l10n.photoTooLarge;
   }

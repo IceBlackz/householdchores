@@ -18,7 +18,8 @@ val hasReleaseKey = keyProperties.getProperty("storeFile") != null
 
 android {
     namespace = "com.iceblackz.householdchores"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs a newer API than the Flutter default.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

@@ -116,6 +116,9 @@ Important fields:
 - `season_summer_override`
 - `season_autumn_override`
 - `season_winter_override`
+- `snoozed_until`, `due_date`: calendar days as text (`2026-12-22`), so time zones cannot shift them
+- `one_off`: done once; the app hides it after its first completion
+- `rotation`: users who take turns, in order; `default_assignee` is whose turn it is
 - `cleaner_enabled`: exposes the chore to users with the cleaner role
 
 ### `chore_logs`
@@ -128,11 +131,13 @@ Important fields:
 - `photo_after`
 - `notes`
 
-Rules: people can delete their own logs (used for Undo), admins can delete any. Cleaners can only create logs as themselves. The `chore_logs.pb.js` hook clears `onetimeonly_assignee` after a completion.
+`completed_at` is the real time of the completion and can be sent by the app (offline use); `created` is when the server received it. The hidden `undo_state` stores what a completion changed.
+
+Rules: people can delete their own logs (used for Undo), admins can delete any. Cleaners can only create logs as themselves. The `chore_logs.pb.js` hook passes on the turn, clears `onetimeonly_assignee` and `snoozed_until`, and reverses all of it when the newest log is deleted.
 
 ### `chore_latest_logs`
 
-View with the newest log per chore. The dashboard reads this instead of the full history. The app falls back to `chore_logs` when the view does not exist (servers before 1.2).
+View with the newest log per chore. The dashboard reads this instead of the full history.
 
 ### `users`
 
@@ -160,6 +165,8 @@ Current key:
 ```text
 notification_settings
 ```
+
+`home_assistant` is a second key that only admins can read, because it contains the webhook URL.
 
 Value is JSON represented by `NotificationSettings` in `frontend/lib/models/notification_settings.dart`.
 
@@ -276,7 +283,9 @@ Tracks configured houses and active house. Web backend URL comes from `frontend/
 
 ### ChoreProvider
 
-Fetches chores, latest completions, and due dates. A chore that was never completed has no due date (null). `dueStateFor` in `models/due_state.dart` is the only place that classifies chores. Refreshes are combined and keep the list on screen. Call `reset()` when signing out or switching houses.
+Fetches chores and latest completions, and merges completions that still have to be sent. `choreStatus` in `models/due_state.dart` is the only place that classifies chores; `pb_hooks/lib/chores.js` mirrors it for the Home Assistant digest.
+
+Offline: `OfflineStore` keeps the last list and a queue per server and user. Log IDs are made on the device, so resending is harmless. Refreshes are combined and keep the list on screen. Call `reset()` when signing out or switching houses.
 
 ### ChoreService
 
@@ -338,8 +347,25 @@ Useful browser smoke tests:
 
 APK files are ignored by git.
 
+## Security Rules
+
+See `SECURITY.md`. Keep these intact:
+
+- nginx sets `X-HC-Public`; `security.pb.js` then hides the admin panel and all superuser access.
+- No inline scripts in `frontend/web/*.html`: the Content Security Policy blocks them.
+- Photo fields are protected. Load them with `PocketBaseService().fileToken()`.
+- Confirm with the user before acting on a deep link.
+- Pin downloads, base images, and GitHub actions to a checksum.
+
+## Versions
+
+The Dockerfile and `.github/workflows/ci.yml` both name the Flutter version (3.50.4). Change them together. PocketBase is compiled from `backend/pocketbase`, because its ready-made builds lag behind Go security fixes. It moved from GitHub to `ganigeorgiev.com/pocketbase/pocketbase`; the old module path stops at 0.40.6. To update, run in that folder: `go get -u ./... && go mod tidy`.
+
 ## Common Gotchas
 
+- Material widgets come from `package:material_ui`, not `package:flutter/material.dart`.
+- Hook handlers run isolated: load shared code inside the handler with `require`.
+- In `onRecordAuthRequest`, use `e.requestInfo()`; `e.request` is undefined there.
 - PocketBase hooks: `record.get()` on a JSON field returns raw bytes. Use `JSON.parse(record.getString(...))`.
 - `String.fromEnvironment` only works as `const`.
 - PocketBase timestamps are UTC. Use `utils/calendar.dart` for day calculations.

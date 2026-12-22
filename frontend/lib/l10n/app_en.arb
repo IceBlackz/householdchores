@@ -234,7 +234,7 @@
   "passwordConfirm": "Confirm Password",
   "changePassword": "Change password",
   "passwordsDoNotMatch": "Passwords do not match",
-  "passwordTooShort": "Password must be at least 8 characters",
+  "passwordTooShort": "Use at least 10 characters",
   "cannotDeleteSelf": "You cannot delete your own account",
   "noUsersFound": "No users found",
   "youLabel": "you",
@@ -308,7 +308,7 @@
   "dashboardPreferences": "Dashboard preferences",
   "taskHistory": "Chore history",
   "roomsTitle": "Rooms and focus zones",
-  "installApp": "Install app",
+  "installApp": "Install or connect a phone",
   "allRooms": "All rooms",
   "noCleanerTasksTitle": "No cleaner chores yet",
   "noCleanerTasksBody": "A household member can add chores to this list by switching on the cleaner option for a chore.",
@@ -588,5 +588,75 @@
       }
     }
   },
-  "languageSystem": "Device language"
+  "languageSystem": "Device language",
+  "notToday": "Not today",
+  "snoozeTitle": "When will you do it?",
+  "snoozeTomorrow": "Tomorrow",
+  "snoozeWeekend": "Saturday",
+  "snoozeNextWeek": "Monday",
+  "snoozePick": "Pick a day",
+  "snoozeEnd": "Back to its normal day",
+  "snoozedUntil": "Put off to {day}",
+  "@snoozedUntil": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "snoozeSaved": "Moved to {day}.",
+  "@snoozeSaved": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "groupToday": "Today",
+  "groupThisWeek": "This week",
+  "groupLater": "Later",
+  "groupAnytime": "Anytime",
+  "allDoneToday": "All done for today!",
+  "search": "Search",
+  "searchHint": "Search chores, rooms or people",
+  "oneOff": "One-off chore",
+  "oneOffBody": "Disappears from the list once it is done.",
+  "oneOffShort": "Once",
+  "oneOffDate": "Do it on",
+  "noDate": "No date",
+  "clearDate": "Remove date",
+  "takeTurns": "Take turns",
+  "takeTurnsBody": "Choose two or more people in the order they take turns. After each completion it is the next person's turn.",
+  "whoseTurn": "Whose turn is it now",
+  "savedOffline": "Saved on this device. It is sent once you are back online.",
+  "pendingCompletions": "{count, plural, =1{1 completion waiting to be sent.} other{{count} completions waiting to be sent.}}",
+  "@pendingCompletions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "completionsRejected": "{count, plural, =1{1 offline completion could not be saved, because the chore no longer exists.} other{{count} offline completions could not be saved, because the chores no longer exist.}}",
+  "@completionsRejected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photoNeedsConnection": "Photos need a connection. Try again later, or complete it without photos.",
+  "connectPhone": "Connect a phone",
+  "connectPhoneBody": "Scan this code with the camera of the other phone. It opens a page to download the app and connect it to this server.",
+  "connectQuestion": "Connect to this server?",
+  "connectQuestionBody": "{url}\n\nOnly continue if you know this server. You will log in there with your household account.",
+  "@connectQuestionBody": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "connect": "Connect",
+  "tooManyAttempts": "Too many attempts. Wait a minute and try again."
 }

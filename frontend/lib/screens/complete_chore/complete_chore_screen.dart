@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
@@ -10,7 +10,7 @@ import '../../services/chore_service.dart';
 import '../../utils/error_text.dart';
 import '../../widgets/error_snack_bar.dart';
 
-/// Pops with the ID of the new log when the chore was completed.
+/// Pops with a [CompletionResult] when the chore was completed.
 class CompleteChoreScreen extends StatefulWidget {
   const CompleteChoreScreen({super.key, required this.chore});
   final Chore chore;
@@ -126,7 +126,7 @@ class _CompleteChoreScreenState extends State<CompleteChoreScreen> {
     setState(() => _isSaving = true);
     try {
       final currentUserId = context.read<AuthService>().currentUserId ?? '';
-      final logId = await context.read<ChoreProvider>().completeChore(
+      final result = await context.read<ChoreProvider>().completeChore(
         widget.chore.id,
         currentUserId,
         completedBy: _selectedUserId,
@@ -134,7 +134,7 @@ class _CompleteChoreScreenState extends State<CompleteChoreScreen> {
         photoAfter: _afterPhoto,
         notes: _notesController.text,
       );
-      if (mounted) Navigator.of(context).pop(logId);
+      if (mounted) Navigator.of(context).pop(result);
     } catch (e) {
       _showError(e);
     } finally {

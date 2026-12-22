@@ -172,6 +172,19 @@ class HouseProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Makes [url] the active house, adding it when it is new. Replaces the
+  /// built-in localhost entry, which never works on a phone.
+  Future<void> connect(String url) async {
+    for (final house in _houses) {
+      if (house.url == url) return switchHouse(house.id);
+    }
+    final active = activeHouse;
+    if (active != null && active.url.contains('127.0.0.1')) {
+      return editHouse(active.id, url: url);
+    }
+    await switchHouse(await addHouse(name: Uri.parse(url).host, url: url));
+  }
+
   Future<void> switchToLocalHouse() async {
     final defaultHouse = House(
       id: 'default',

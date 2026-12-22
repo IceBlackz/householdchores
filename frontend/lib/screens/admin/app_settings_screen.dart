@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../models/home_assistant_settings.dart';
 import '../../models/notification_settings.dart';
 import '../../services/settings_service.dart';
 import '../../l10n/app_localizations.dart';
@@ -17,6 +18,7 @@ class AppSettingsScreen extends StatefulWidget {
 class _AppSettingsScreenState extends State<AppSettingsScreen> {
   final _haWebhookController = TextEditingController();
   NotificationSettings _settings = const NotificationSettings();
+  HomeAssistantSettings _homeAssistant = const HomeAssistantSettings();
   bool _isLoading = true;
   bool _isSaving = false;
   Object? _error;
@@ -40,13 +42,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     });
 
     try {
-      final settings = await context
-          .read<SettingsService>()
-          .fetchNotificationSettings();
+      final service = context.read<SettingsService>();
+      final settings = await service.fetchNotificationSettings();
+      final homeAssistant = await service.fetchHomeAssistantSettings();
       if (mounted) {
-        _haWebhookController.text = settings.homeAssistantWebhookUrl;
+        _haWebhookController.text = homeAssistant.webhookUrl;
         setState(() {
           _settings = settings;
+          _homeAssistant = homeAssistant;
           _isLoading = false;
         });
       }
@@ -64,7 +67,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     setState(() => _isSaving = true);
     final l10n = AppLocalizations.of(context)!;
     try {
-      await context.read<SettingsService>().saveNotificationSettings(_settings);
+      final service = context.read<SettingsService>();
+      await service.saveNotificationSettings(_settings);
+      await service.saveHomeAssistantSettings(_homeAssistant);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.settingsSaved)),
@@ -249,10 +254,10 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   children: [
                     SwitchListTile(
                       title: Text(l10n.enableHaDigest),
-                      value: _settings.homeAssistantDueRemindersEnabled,
+                      value: _homeAssistant.dueDigestEnabled,
                       onChanged: (value) => setState(() {
-                        _settings = _settings.copyWith(
-                          homeAssistantDueRemindersEnabled: value,
+                        _homeAssistant = _homeAssistant.copyWith(
+                          dueDigestEnabled: value,
                         );
                       }),
                     ),
@@ -267,8 +272,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                         autocorrect: false,
                         controller: _haWebhookController,
                         onChanged: (value) {
-                          _settings = _settings.copyWith(
-                            homeAssistantWebhookUrl: value.trim(),
+                          _homeAssistant = _homeAssistant.copyWith(
+                            webhookUrl: value.trim(),
                           );
                         },
                       ),

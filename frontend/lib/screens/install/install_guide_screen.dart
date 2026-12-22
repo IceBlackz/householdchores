@@ -1,11 +1,21 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/house_provider.dart';
 import '../../services/web_navigation.dart';
-import 'package:provider/provider.dart';
+import '../../widgets/qr_code.dart';
 
 class InstallGuideScreen extends StatelessWidget {
   const InstallGuideScreen({super.key});
+
+  /// The web address that belongs to a server address. The API port 9010 only
+  /// serves data; the install page is on 9011.
+  static String webAddressFor(String serverUrl) {
+    final uri = Uri.parse(serverUrl);
+    return (uri.port == 9010 ? uri.replace(port: 9011) : uri)
+        .toString()
+        .replaceAll(RegExp(r'/+$'), '');
+  }
 
   static const _installPath = '/install.html';
   static const _apkPath = '/downloads/householdchores-latest.apk';
@@ -16,27 +26,41 @@ class InstallGuideScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final serverUrl = context.read<HouseProvider>().activeHouseUrl;
 
-    // The Android app talks to the API port, while these pages live on the web
-    // port, so there only a proxied (portless) address can be shown reliably.
-    String? address(String path) {
-      if (canOpenWebLinks) return absoluteWebUrl(path);
-      return Uri.parse(serverUrl).hasPort ? null : '$serverUrl$path';
-    }
+    final webAddress = canOpenWebLinks
+        ? absoluteWebUrl('')
+        : webAddressFor(serverUrl);
+    String address(String path) => '$webAddress$path';
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.installApp)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            l10n.installHeadline,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Text(
+                    l10n.connectPhone,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(l10n.connectPhoneBody, textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  QrCodeView(data: address(_installPath)),
+                  const SizedBox(height: 8),
+                  SelectableText(
+                    address(_installPath),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(l10n.installIntro),
-          const SizedBox(height: 16),
           _GuideCard(
             icon: Icons.android,
             title: l10n.installApkTitle,

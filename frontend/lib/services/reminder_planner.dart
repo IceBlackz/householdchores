@@ -47,8 +47,7 @@ class ReminderPlanner {
 
   List<PlannedReminder> plan({
     required List<Chore> chores,
-    required Map<String, DateTime> dueDates,
-    required Map<String, DateTime> maxDueDates,
+    required Map<String, DateTime> completions,
     DateTime? now,
   }) {
     final current = now ?? DateTime.now();
@@ -59,24 +58,24 @@ class ReminderPlanner {
         continue;
       }
 
-      final due = dueDates[chore.id];
-      final max = maxDueDates[chore.id];
-      final state = dueStateFor(due, max, now: current);
+      final completed = completions[chore.id];
+      final status = choreStatus(chore, completed, now: current);
 
       // Already late or never done: repeat every day until it is completed.
-      if (state != DueState.dueToday && state != DueState.upcoming) {
+      if (status.needsAttention && status.state != DueState.dueToday) {
         final at = _nextReminderAfter(current);
-        final reminder = _build(chore, due, max, at, 0, repeatsDaily: true);
+        final reminder = _build(chore, completed, at, 0, repeatsDaily: true);
         if (reminder != null) reminders.add(reminder);
         continue;
       }
 
       // Otherwise plan ahead, so reminders arrive without opening the app.
-      if (daysBetween(current, due!) > horizonDays) continue;
+      final due = status.due;
+      if (due == null || daysBetween(current, due) > horizonDays) continue;
       for (var i = 0; i < _upcomingDays; i++) {
         final at = _reminderOn(addDays(dateOnly(due), i));
         if (!at.isAfter(current)) continue;
-        final reminder = _build(chore, due, max, at, i);
+        final reminder = _build(chore, completed, at, i);
         if (reminder != null) reminders.add(reminder);
       }
     }
@@ -87,34 +86,41 @@ class ReminderPlanner {
 
   PlannedReminder? _build(
     Chore chore,
-    DateTime? due,
-    DateTime? max,
+    DateTime? completed,
     DateTime at,
     int slot, {
     bool repeatsDaily = false,
   }) {
-    final state = dueStateFor(due, max, now: at);
+    final status = choreStatus(chore, completed, now: at);
+    final state = status.state;
     final escalated =
         state == DueState.overdue &&
-        daysBetween(due!, at) >= settings.escalationDays;
+        daysBetween(status.due!, at) >= settings.escalationDays;
 
-    final allowed = switch (state) {
-      DueState.neverCompleted => settings.includeOverdue,
-      DueState.overdue =>
-        settings.includeOverdue || (escalated && settings.includeCritical),
-      DueState.dueToday => settings.includeDueToday,
-      DueState.critical => settings.includeCritical,
-      DueState.upcoming => false,
+    final (bool allowed, String title) = switch (state) {
+      DueState.neverCompleted => (
+        settings.includeOverdue,
+        l10n.reminderNeverCompleted(chore.title),
+      ),
+      DueState.overdue when escalated => (
+        settings.includeOverdue || settings.includeCritical,
+        l10n.reminderUrgent(chore.title),
+      ),
+      DueState.overdue => (
+        settings.includeOverdue,
+        l10n.reminderOverdue(chore.title),
+      ),
+      DueState.dueToday => (
+        settings.includeDueToday,
+        l10n.reminderDueToday(chore.title),
+      ),
+      DueState.critical => (
+        settings.includeCritical,
+        l10n.reminderCritical(chore.title),
+      ),
+      DueState.upcoming || DueState.snoozed || DueState.anytime => (false, ''),
     };
     if (!allowed) return null;
-
-    final title = switch (state) {
-      DueState.critical => l10n.reminderCritical(chore.title),
-      DueState.neverCompleted => l10n.reminderNeverCompleted(chore.title),
-      DueState.overdue when escalated => l10n.reminderUrgent(chore.title),
-      DueState.overdue => l10n.reminderOverdue(chore.title),
-      _ => l10n.reminderDueToday(chore.title),
-    };
 
     return PlannedReminder(
       id: _notificationId('${chore.id}:$slot'),

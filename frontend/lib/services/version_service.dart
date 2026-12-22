@@ -31,7 +31,8 @@ class VersionService {
   static const _timeout = Duration(seconds: 5);
 
   /// Checks whether the server at [baseUrl] is compatible with this app.
-  /// MAJOR versions must match — 1.x ↔ 1.x ✓, 1.x ↔ 2.x ✗
+  /// MAJOR versions must match, and the server must be at least
+  /// [AppConfig.minServerVersion].
   static Future<VersionCheckResult> checkCompatibility(String baseUrl) async {
     final uri = versionUriFor(baseUrl);
     if (uri == null) {
@@ -66,7 +67,8 @@ class VersionService {
           serverVersion: serverVersion,
         );
       }
-      if (serverMajor < appMajor) {
+      if (serverMajor < appMajor ||
+          compareVersions(serverVersion, AppConfig.minServerVersion) < 0) {
         return VersionCheckResult(
           status: VersionStatus.serverTooOld,
           serverVersion: serverVersion,
@@ -83,6 +85,20 @@ class VersionService {
         errorMessage: e.toString(),
       );
     }
+  }
+
+  /// Negative when [a] is older than [b].
+  static int compareVersions(String a, String b) {
+    List<int> parts(String v) =>
+        v.split('.').map((p) => int.tryParse(p) ?? 0).toList();
+    final left = parts(a);
+    final right = parts(b);
+    for (var i = 0; i < 3; i++) {
+      final difference =
+          (i < left.length ? left[i] : 0) - (i < right.length ? right[i] : 0);
+      if (difference != 0) return difference;
+    }
+    return 0;
   }
 
   static int _major(String version) {

@@ -1,0 +1,25 @@
+# Proposes updates as pull requests. Security updates arrive right away.
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /frontend
+    schedule: { interval: monthly }
+    groups:
+      packages: { patterns: ["*"] }
+  - package-ecosystem: gradle
+    directory: /frontend/android
+    schedule: { interval: monthly }
+  # PocketBase and the Go libraries it uses.
+  - package-ecosystem: gomod
+    directory: /backend/pocketbase
+    schedule: { interval: weekly }
+    groups:
+      go: { patterns: ["*"] }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }

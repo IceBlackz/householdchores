@@ -6,7 +6,10 @@ import '../models/app_user.dart';
 import '../models/chore.dart';
 import '../models/chore_history_entry.dart';
 import '../models/chore_log.dart';
+import '../models/chore_snapshot.dart';
+import '../models/pending_completion.dart';
 import '../models/room.dart';
+import '../utils/calendar.dart';
 import 'pocketbase_service.dart';
 
 class ChoreService {
@@ -16,11 +19,29 @@ class ChoreService {
   // Chores
   // --------------------------------------------------------------------------
 
+  static const _choreExpand = 'default_assignee,onetimeonly_assignee,room';
+
   Future<List<Chore>> fetchChores() async {
     final records = await _pb
         .collection(Collections.chores)
-        .getFullList(expand: 'default_assignee,onetimeonly_assignee,room');
+        .getFullList(expand: _choreExpand);
     return records.map(Chore.fromRecord).toList();
+  }
+
+  /// Loads all chores with their latest completion.
+  Future<ChoreSnapshot> fetchSnapshot() async {
+    final (chores, latest) = await (
+      _pb.collection(Collections.chores).getFullList(expand: _choreExpand),
+      _pb
+          .collection(Collections.choreLatestLogs)
+          .getFullList(fields: 'chore,completed_at'),
+    ).wait;
+    return ChoreSnapshot.fromRecords(chores, {
+      for (final record in latest)
+        record.getStringValue('chore'): DateTime.parse(
+          record.getStringValue('completed_at'),
+        ),
+    });
   }
 
   Future<void> createChore(Map<String, dynamic> body) async {
@@ -38,10 +59,7 @@ class ChoreService {
   Future<List<Chore>> fetchChoresForRoom(String roomId) async {
     final records = await _pb
         .collection(Collections.chores)
-        .getFullList(
-          filter: 'room="$roomId"',
-          expand: 'default_assignee,onetimeonly_assignee,room',
-        );
+        .getFullList(filter: 'room="$roomId"', expand: _choreExpand);
     return records.map(Chore.fromRecord).toList();
   }
 
@@ -49,37 +67,12 @@ class ChoreService {
   // Chore Logs
   // --------------------------------------------------------------------------
 
-  /// Latest completion time per chore ID. Chores never completed are absent.
-  Future<Map<String, DateTime>> fetchLatestCompletions() async {
-    List<RecordModel> records;
-    try {
-      records = await _pb
-          .collection(Collections.choreLatestLogs)
-          .getFullList(batch: 1000, fields: 'chore,created');
-    } on ClientException catch (e) {
-      if (e.statusCode != 404) rethrow;
-      // Servers before 1.2 have no latest-log view.
-      records = await _pb
-          .collection(Collections.choreLogs)
-          .getFullList(batch: 1000, sort: '-created', fields: 'chore,created');
-    }
-
-    final result = <String, DateTime>{};
-    for (final record in records) {
-      result.putIfAbsent(
-        record.getStringValue('chore'),
-        () => DateTime.parse(record.getStringValue('created')),
-      );
-    }
-    return result;
-  }
-
   Future<List<ChoreLog>> fetchLogs(String choreId) async {
     final records = await _pb
         .collection(Collections.choreLogs)
         .getFullList(
           filter: 'chore="$choreId"',
-          sort: '-created',
+          sort: '-completed_at',
           expand: 'completed_by',
         );
     return records.map(ChoreLog.fromRecord).toList();
@@ -91,7 +84,7 @@ class ChoreService {
         .getList(
           page: 1,
           perPage: limit,
-          sort: '-created',
+          sort: '-completed_at',
           expand:
               'completed_by,chore,chore.default_assignee,chore.onetimeonly_assignee,chore.room',
         );
@@ -109,56 +102,45 @@ class ChoreService {
     }).toList();
   }
 
-  /// [completedBy] defaults to the logged-in user but can be overridden
-  /// to mark a chore done on behalf of another household member.
-  /// Returns the ID of the new log, which [deleteLog] can undo.
-  Future<String> completeChore(
-    String choreId, {
-    String? completedBy,
+  /// Saves a completion. The server passes on the turn and ends the one-time
+  /// assignee and snooze. Sending the same completion again changes nothing.
+  Future<void> sendCompletion(
+    PendingCompletion completion, {
     XFile? photoBefore,
     XFile? photoAfter,
-    String notes = '',
-    bool clearOneTimeAssignee = true,
   }) async {
-    final body = <String, dynamic>{
-      'chore': choreId,
-      'completed_by': completedBy ?? _pb.authStore.record?.id,
-      'notes': notes,
-    };
+    final logs = _pb.collection(Collections.choreLogs);
+    final files = [
+      for (final (field, photo) in [
+        ('photo_before', photoBefore),
+        ('photo_after', photoAfter),
+      ])
+        if (photo != null)
+          http.MultipartFile.fromBytes(
+            field,
+            await photo.readAsBytes(),
+            filename: photo.name,
+          ),
+    ];
 
-    final files = <http.MultipartFile>[];
-    if (photoBefore != null) {
-      final bytes = await photoBefore.readAsBytes();
-      files.add(
-        http.MultipartFile.fromBytes(
-          'photo_before',
-          bytes,
-          filename: photoBefore.name,
-        ),
-      );
+    try {
+      await logs.create(body: completion.toJson(), files: files);
+    } on ClientException catch (e) {
+      if (e.statusCode != 400) rethrow;
+      // Refused because an earlier attempt did arrive?
+      try {
+        await logs.getOne(completion.id, fields: 'id');
+      } catch (_) {
+        throw e;
+      }
     }
-    if (photoAfter != null) {
-      final bytes = await photoAfter.readAsBytes();
-      files.add(
-        http.MultipartFile.fromBytes(
-          'photo_after',
-          bytes,
-          filename: photoAfter.name,
-        ),
-      );
-    }
+  }
 
-    final log = await _pb
-        .collection(Collections.choreLogs)
-        .create(body: body, files: files);
-    final currentUser = _pb.authStore.record;
-    final isCleaner =
-        currentUser != null && AppUser.fromRecord(currentUser).hasCleanerRole;
-    // Servers from 1.2 do this themselves; older ones rely on the app.
-    if (clearOneTimeAssignee && !isCleaner) {
-      await updateChore(choreId, {'onetimeonly_assignee': ''});
-    }
-    return log.id;
+  /// Puts a chore off until [day], or ends the snooze when null.
+  Future<void> snoozeChore(String choreId, DateTime? day) async {
+    await updateChore(choreId, {
+      'snoozed_until': day == null ? '' : isoDay(day),
+    });
   }
 
   Future<void> deleteLog(String logId) async {
@@ -283,6 +265,9 @@ class ChoreService {
       'season_autumn_override': chore.seasonAutumnOverride ?? 0,
       'season_winter_override': chore.seasonWinterOverride ?? 0,
       'room': roomId ?? chore.room?.id ?? '',
+      'one_off': chore.oneOff,
+      'due_date': chore.dueDate == null ? '' : isoDay(chore.dueDate!),
+      'rotation': chore.rotation,
     };
   }
 }

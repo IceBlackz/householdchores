@@ -13,25 +13,33 @@ void notificationTapBackground(NotificationResponse response) {
   // the launch details. The plugin still requires this handler.
 }
 
+enum ReminderActionType { complete, snooze }
+
+class ReminderAction {
+  const ReminderAction(this.type, this.choreId);
+
+  final ReminderActionType type;
+  final String choreId;
+}
+
 class NotificationService {
   NotificationService._();
   static final NotificationService instance = NotificationService._();
 
   static const _channelId = 'householdchores_due';
-  static const _completeActionId = 'complete';
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
-  final StreamController<String> _completeActions =
-      StreamController<String>.broadcast();
+  final StreamController<ReminderAction> _actions =
+      StreamController<ReminderAction>.broadcast();
 
   Future<void>? _initialization;
   // Scheduling runs one at a time; overlapping runs would cancel each other.
   Future<void> _queue = Future.value();
-  String? _pendingChoreId;
+  ReminderAction? _pendingAction;
 
-  /// Chore IDs whose "Complete" button was tapped while the app was running.
-  Stream<String> get completeActions => _completeActions.stream;
+  /// Reminder buttons tapped while the app was running.
+  Stream<ReminderAction> get actions => _actions.stream;
 
   bool get _supportsLocalNotifications {
     if (kIsWeb) return false;
@@ -57,11 +65,12 @@ class NotificationService {
         DarwinNotificationCategory(
           'chore_actions',
           actions: [
-            DarwinNotificationAction.plain(
-              _completeActionId,
-              l10n.complete,
-              options: {DarwinNotificationActionOption.foreground},
-            ),
+            for (final (type, label) in _buttons(l10n))
+              DarwinNotificationAction.plain(
+                type.name,
+                label,
+                options: {DarwinNotificationActionOption.foreground},
+              ),
           ],
         ),
       ],
@@ -80,9 +89,8 @@ class NotificationService {
     // When the button starts the app, the tap is only in the launch details.
     final launch = await _plugin.getNotificationAppLaunchDetails();
     final response = launch?.notificationResponse;
-    if (launch?.didNotificationLaunchApp == true &&
-        response?.actionId == _completeActionId) {
-      _pendingChoreId = _choreIdFromPayload(response?.payload);
+    if (launch?.didNotificationLaunchApp == true && response != null) {
+      _pendingAction = _parse(response);
     }
   }
 
@@ -104,12 +112,17 @@ class NotificationService {
         ?.requestPermissions(alert: true, badge: true, sound: true);
   }
 
-  /// The chore whose "Complete" button started the app, if any.
-  String? takePendingCompleteAction() {
-    final choreId = _pendingChoreId;
-    _pendingChoreId = null;
-    return choreId;
+  /// The reminder button that started the app, if any.
+  ReminderAction? takePendingAction() {
+    final action = _pendingAction;
+    _pendingAction = null;
+    return action;
   }
+
+  static List<(ReminderActionType, String)> _buttons(AppLocalizations l10n) => [
+    (ReminderActionType.complete, l10n.complete),
+    (ReminderActionType.snooze, l10n.notToday),
+  ];
 
   /// Replaces all scheduled reminders with [reminders].
   Future<void> schedule(
@@ -120,8 +133,10 @@ class NotificationService {
     if (!_supportsLocalNotifications) return Future.value();
     return _enqueue(() async {
       await initialize(l10n);
-      await _plugin.cancelAllPendingNotifications();
-      if (!settings.mobileNotificationsEnabled) return;
+      if (!settings.mobileNotificationsEnabled) {
+        await _plugin.cancelAllPendingNotifications();
+        return;
+      }
 
       await _requestPermission();
       for (final reminder in reminders) {
@@ -137,6 +152,13 @@ class NotificationService {
               : null,
           payload: 'chore:${reminder.choreId}',
         );
+      }
+
+      // Remove outdated reminders last. Android can stop the app at any time,
+      // and cancelling everything first could then leave no reminders at all.
+      final planned = {for (final reminder in reminders) reminder.id};
+      for (final pending in await _plugin.pendingNotificationRequests()) {
+        if (!planned.contains(pending.id)) await _plugin.cancel(id: pending.id);
       }
     });
   }
@@ -172,11 +194,12 @@ class NotificationService {
         priority: Priority.high,
         actions: settings.actionButtonsEnabled
             ? [
-                AndroidNotificationAction(
-                  _completeActionId,
-                  l10n.complete,
-                  showsUserInterface: true,
-                ),
+                for (final (type, label) in _buttons(l10n))
+                  AndroidNotificationAction(
+                    type.name,
+                    label,
+                    showsUserInterface: true,
+                  ),
               ]
             : null,
       ),
@@ -186,19 +209,22 @@ class NotificationService {
   }
 
   void _handleResponse(NotificationResponse response) {
-    if (response.actionId != _completeActionId) return;
-    final choreId = _choreIdFromPayload(response.payload);
-    if (choreId == null) return;
-    if (_completeActions.hasListener) {
-      _completeActions.add(choreId);
+    final action = _parse(response);
+    if (action == null) return;
+    if (_actions.hasListener) {
+      _actions.add(action);
     } else {
-      _pendingChoreId = choreId;
+      _pendingAction = action;
     }
   }
 
-  static String? _choreIdFromPayload(String? payload) {
-    if (payload == null || !payload.startsWith('chore:')) return null;
-    return payload.substring('chore:'.length);
+  static ReminderAction? _parse(NotificationResponse response) {
+    final type = ReminderActionType.values.asNameMap()[response.actionId];
+    final payload = response.payload;
+    if (type == null || payload == null || !payload.startsWith('chore:')) {
+      return null;
+    }
+    return ReminderAction(type, payload.substring('chore:'.length));
   }
 
   /// Finds a time zone with the same offsets as the device through the year.

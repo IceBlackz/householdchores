@@ -50,6 +50,12 @@ Your data stays on your own server. There are no subscriptions and no required c
 - Use optional quick-complete buttons for fast check-ins, with Undo.
 - Stay signed in on each device, with a separate login per house.
 - Keep seasonal chores out of the way until their season starts.
+- Put a chore off with **Not today**, also straight from a reminder.
+- Add one-off chores, with or without a date.
+- Take turns: the next person is up after each completion.
+- See chores grouped by Today, This week, and Later, and search them.
+- Use the app without a connection. Completions are sent once you are back online.
+- Connect a phone by scanning a QR code.
 - Configure dashboard preferences, including default focus filter and completion feedback.
 - View completion history per chore.
 - Manage users from inside the app once an admin user exists.
@@ -125,7 +131,7 @@ The first build can take a few minutes because Docker downloads Flutter and Pock
 When it finishes, open:
 
 - Web app: http://localhost:9011
-- PocketBase admin panel: http://localhost:9010/_/
+- PocketBase admin panel: http://localhost:9010/_/ (home network only)
 
 ## One-File Docker Install
 
@@ -158,7 +164,7 @@ docker compose up -d
 Open:
 
 - Web app: http://localhost:9011
-- PocketBase admin panel: http://localhost:9010/_/
+- PocketBase admin panel: http://localhost:9010/_/ (home network only)
 
 Your persistent data is stored in the local `pb_data/` folder next to the compose file.
 
@@ -469,6 +475,8 @@ Make sure both ports are reachable:
 
 ## HTTPS Setup
 
+Read [SECURITY.md](SECURITY.md) before you make the app reachable from the internet.
+
 Install prompts and modern web-app features work best over HTTPS. Browsers usually allow `localhost` for testing, but phones and tablets on your home network should use HTTPS for the smoothest install experience.
 
 If you open the web app through HTTPS, the backend API should also be HTTPS. Otherwise the browser can block the app because an HTTPS page is trying to call an HTTP API.
@@ -615,13 +623,7 @@ For the installed web app, also called the PWA, setup is almost automatic:
 - If Apache serves both web and API from one HTTPS hostname, the app can simply use `https://chores.example.com`.
 - The user should still log in normally. Do not put usernames or passwords in install links.
 
-For the downloaded Android APK, setup is not automatic yet:
-
-- Android does not reliably tell a sideloaded APK which website it was downloaded from.
-- The native app currently uses its built-in default backend URL or whatever the user configures in House Configuration.
-- A future improvement would be a QR code or deep link such as `householdchores://configure?server=https://chores.example.com` that opens the app and pre-fills the server URL.
-
-PWA install is already easy to connect, but APK auto-configuration needs a small deep-link onboarding feature.
+For the Android app, scan the QR code under **Install or connect a phone** in the app menu. It opens the install page on the other phone. After installing, tap **Connect the installed app** there to fill in the server address.
 
 ## Android App
 
@@ -657,7 +659,7 @@ frontend/build/app/outputs/flutter-apk/
 For a signed release, use the project release script from the repo root:
 
 ```powershell
-.\release.ps1 -Version 1.2.0
+.\release.ps1 -Version 1.3.0
 ```
 
 The release script also copies the APK to:
@@ -717,6 +719,29 @@ flutter build ios --release
 ```
 
 You will also need Apple signing configured in Xcode.
+
+## Publishing a Release
+
+GitHub builds and publishes a version when you push a tag. Add these secrets once, under **Settings > Secrets and variables > Actions**:
+
+| Secret | Value |
+| --- | --- |
+| `DOCKERHUB_USERNAME` | Your Docker Hub name |
+| `DOCKERHUB_TOKEN` | Access token with **Read & Write** permission |
+| `ANDROID_KEYSTORE_BASE64` | `householdchores.jks` as base64 |
+| `ANDROID_KEY_PROPERTIES` | The text of `key.properties` |
+
+In PowerShell, this copies the keystore as base64:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("frontend/android/householdchores.jks")) | Set-Clipboard
+```
+
+Then set the version and push a tag:
+
+```powershell
+.\release.ps1 -Version 1.4.0
+```
 
 ## Updating and Backup
 
@@ -869,7 +894,7 @@ Check:
 
 - The Home Assistant webhook URL is correct.
 - Due digest is enabled in **App settings**, or `HA_DUE_WEBHOOK_URL` is set.
-- `HA_ACTION_SECRET` is set. The daily digest, the manual trigger, and action links all need it.
+- `HA_ACTION_SECRET` is set if you use the manual trigger or action links. The daily digest works without it.
 - `TZ` is set, for example `TZ=Europe/Amsterdam`. Without it, the schedule uses UTC.
 - PocketBase was restarted after editing `backend/.env`.
 - There are chores that are actually due.
@@ -938,6 +963,4 @@ Some suggestions are intentionally not implemented yet because they need a produ
 - **Leaderboard or personal habit tracking**: useful motivation, but the app should choose a tone first. Competitive scoring can be fun for roommates and annoying for families.
 - **Adaptive cleanliness decay**: powerful, but needs richer completion history, occupancy/context inputs, and careful rules so it does not feel unpredictable.
 - **Expense tracking**: useful for cleaning supplies and shared houses, but it introduces finance records, settlement logic, and permissions.
-- **Offline mode**: valuable for weak Wi-Fi areas, but PocketBase write conflict handling and local cache reconciliation need careful design.
 - **Voice entry and GPS-aware reminders**: useful, but they require platform integrations and privacy decisions.
-- **APK auto-configuration**: likely worth doing with a QR code or deep link so a downloaded APK can pre-fill the server URL.

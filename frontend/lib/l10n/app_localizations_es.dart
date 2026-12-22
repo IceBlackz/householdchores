@@ -401,8 +401,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get passwordsDoNotMatch => 'Las contrasenas no coinciden';
 
   @override
-  String get passwordTooShort =>
-      'La contrasena debe tener al menos 8 caracteres';
+  String get passwordTooShort => 'Usa al menos 10 caracteres';
 
   @override
   String get cannotDeleteSelf => 'No puedes eliminar tu propia cuenta';
@@ -568,7 +567,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get roomsTitle => 'Habitaciones y zonas';
 
   @override
-  String get installApp => 'Instalar app';
+  String get installApp => 'Instalar o conectar un teléfono';
 
   @override
   String get allRooms => 'Todas';
@@ -1134,4 +1133,137 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get languageSystem => 'Idioma del dispositivo';
+
+  @override
+  String get notToday => 'Hoy no';
+
+  @override
+  String get snoozeTitle => '¿Cuándo lo harás?';
+
+  @override
+  String get snoozeTomorrow => 'Mañana';
+
+  @override
+  String get snoozeWeekend => 'El sábado';
+
+  @override
+  String get snoozeNextWeek => 'El lunes';
+
+  @override
+  String get snoozePick => 'Elegir un día';
+
+  @override
+  String get snoozeEnd => 'Volver a su día normal';
+
+  @override
+  String snoozedUntil(String day) {
+    return 'Aplazada al $day';
+  }
+
+  @override
+  String snoozeSaved(String day) {
+    return 'Movida al $day.';
+  }
+
+  @override
+  String get groupToday => 'Hoy';
+
+  @override
+  String get groupThisWeek => 'Esta semana';
+
+  @override
+  String get groupLater => 'Más adelante';
+
+  @override
+  String get groupAnytime => 'Cuando se pueda';
+
+  @override
+  String get allDoneToday => '¡Todo hecho por hoy!';
+
+  @override
+  String get search => 'Buscar';
+
+  @override
+  String get searchHint => 'Busca tareas, habitaciones o personas';
+
+  @override
+  String get oneOff => 'Tarea única';
+
+  @override
+  String get oneOffBody => 'Desaparece de la lista cuando está hecha.';
+
+  @override
+  String get oneOffShort => 'Única';
+
+  @override
+  String get oneOffDate => 'Hacer el';
+
+  @override
+  String get noDate => 'Sin fecha';
+
+  @override
+  String get clearDate => 'Quitar fecha';
+
+  @override
+  String get takeTurns => 'Por turnos';
+
+  @override
+  String get takeTurnsBody =>
+      'Elige dos o más personas en el orden de los turnos. Tras cada finalización le toca a la siguiente.';
+
+  @override
+  String get whoseTurn => 'A quién le toca ahora';
+
+  @override
+  String get savedOffline =>
+      'Guardado en este dispositivo. Se enviará cuando vuelvas a tener conexión.';
+
+  @override
+  String pendingCompletions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count finalizaciones por enviar.',
+      one: '1 finalización por enviar.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String completionsRejected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'No se pudieron guardar $count finalizaciones porque las tareas ya no existen.',
+      one: 'No se pudo guardar 1 finalización porque la tarea ya no existe.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get photoNeedsConnection =>
+      'Las fotos necesitan conexión. Inténtalo más tarde o completa sin fotos.';
+
+  @override
+  String get connectPhone => 'Conectar un teléfono';
+
+  @override
+  String get connectPhoneBody =>
+      'Escanea este código con la cámara del otro teléfono. Se abre una página para descargar la app y conectarla a este servidor.';
+
+  @override
+  String get connectQuestion => '¿Conectar con este servidor?';
+
+  @override
+  String connectQuestionBody(String url) {
+    return '$url\n\nContinúa solo si conoces este servidor. Iniciarás sesión con tu cuenta del hogar.';
+  }
+
+  @override
+  String get connect => 'Conectar';
+
+  @override
+  String get tooManyAttempts =>
+      'Demasiados intentos. Espera un minuto e inténtalo de nuevo.';
 }

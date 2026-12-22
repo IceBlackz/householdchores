@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'config/app_config.dart';
+import 'config/localizations.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/chore_provider.dart';
 import 'providers/house_provider.dart';
@@ -11,6 +11,7 @@ import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/login/login_screen.dart';
 import 'services/auth_service.dart';
 import 'services/chore_service.dart';
+import 'services/deep_link_handler.dart';
 import 'services/pocketbase_service.dart';
 import 'services/settings_service.dart';
 
@@ -49,6 +50,8 @@ class HouseholdApp extends StatelessWidget {
   final ThemeProvider themeProvider;
   final HouseProvider houseProvider;
 
+  static final _navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -66,14 +69,12 @@ class HouseholdApp extends StatelessWidget {
       ],
       child: Consumer2<LocaleProvider, ThemeProvider>(
         builder: (context, localeProvider, themeProvider, _) => MaterialApp(
+          navigatorKey: _navigatorKey,
+          builder: (context, child) =>
+              DeepLinkHandler(navigatorKey: _navigatorKey, child: child!),
           title: 'Household Chores',
           locale: localeProvider.locale,
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: _buildTheme(Brightness.light),
           darkTheme: _buildTheme(Brightness.dark),
@@ -102,6 +103,7 @@ class HouseholdApp extends StatelessWidget {
           ? const Color(0xFF0B1210)
           : const Color(0xFFFAFBF7),
       useMaterial3: true,
+      fontFamily: 'Roboto',
       appBarTheme: AppBarTheme(
         centerTitle: false,
         backgroundColor: colorScheme.surface,

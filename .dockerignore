@@ -30,3 +30,4 @@ frontend/.idea/
 # Runtime backend data is mounted into the container, not copied into images.
 backend/pb_data/
 backend/web/
+frontend/android/build/

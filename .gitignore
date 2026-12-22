@@ -15,3 +15,4 @@ frontend/windows/build/
 # OS/editor noise
 .DS_Store
 Thumbs.db
+frontend/android/build/

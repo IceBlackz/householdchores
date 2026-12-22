@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Red message with white text, which stays readable in light and dark mode.
 SnackBar errorSnackBar(String message) => SnackBar(

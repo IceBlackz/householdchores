@@ -53,7 +53,11 @@ class ChoreLog {
       choreId: record.getStringValue('chore'),
       completedById: record.getStringValue('completed_by'),
       notes: record.getStringValue('notes'),
-      created: DateTime.parse(record.getStringValue('created')),
+      created: DateTime.parse(
+        record.getStringValue('completed_at').isNotEmpty
+            ? record.getStringValue('completed_at')
+            : record.getStringValue('created'),
+      ),
       completedByName: completedByName,
       photoBeforeFilename: photoBefore,
       photoAfterFilename: photoAfter,

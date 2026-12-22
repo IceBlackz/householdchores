@@ -29,6 +29,12 @@ String everyIntervalLabel(AppLocalizations l10n, int count, String unit) =>
       _ => l10n.everyDays(count),
     };
 
+/// A calendar day in the app language, such as "di 22 dec".
+String dayLabel(BuildContext context, DateTime day) {
+  final locale = Localizations.localeOf(context).toString();
+  return DateFormat('EEE d MMM', locale).format(day);
+}
+
 /// Date and time in the app language, such as "22 dec 2026 14:05".
 String dateTimeLabel(BuildContext context, DateTime value) {
   final locale = Localizations.localeOf(context).toString();

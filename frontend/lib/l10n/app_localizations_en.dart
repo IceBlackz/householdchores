@@ -401,7 +401,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordsDoNotMatch => 'Passwords do not match';
 
   @override
-  String get passwordTooShort => 'Password must be at least 8 characters';
+  String get passwordTooShort => 'Use at least 10 characters';
 
   @override
   String get cannotDeleteSelf => 'You cannot delete your own account';
@@ -566,7 +566,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomsTitle => 'Rooms and focus zones';
 
   @override
-  String get installApp => 'Install app';
+  String get installApp => 'Install or connect a phone';
 
   @override
   String get allRooms => 'All rooms';
@@ -1135,4 +1135,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageSystem => 'Device language';
+
+  @override
+  String get notToday => 'Not today';
+
+  @override
+  String get snoozeTitle => 'When will you do it?';
+
+  @override
+  String get snoozeTomorrow => 'Tomorrow';
+
+  @override
+  String get snoozeWeekend => 'Saturday';
+
+  @override
+  String get snoozeNextWeek => 'Monday';
+
+  @override
+  String get snoozePick => 'Pick a day';
+
+  @override
+  String get snoozeEnd => 'Back to its normal day';
+
+  @override
+  String snoozedUntil(String day) {
+    return 'Put off to $day';
+  }
+
+  @override
+  String snoozeSaved(String day) {
+    return 'Moved to $day.';
+  }
+
+  @override
+  String get groupToday => 'Today';
+
+  @override
+  String get groupThisWeek => 'This week';
+
+  @override
+  String get groupLater => 'Later';
+
+  @override
+  String get groupAnytime => 'Anytime';
+
+  @override
+  String get allDoneToday => 'All done for today!';
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get searchHint => 'Search chores, rooms or people';
+
+  @override
+  String get oneOff => 'One-off chore';
+
+  @override
+  String get oneOffBody => 'Disappears from the list once it is done.';
+
+  @override
+  String get oneOffShort => 'Once';
+
+  @override
+  String get oneOffDate => 'Do it on';
+
+  @override
+  String get noDate => 'No date';
+
+  @override
+  String get clearDate => 'Remove date';
+
+  @override
+  String get takeTurns => 'Take turns';
+
+  @override
+  String get takeTurnsBody =>
+      'Choose two or more people in the order they take turns. After each completion it is the next person\'s turn.';
+
+  @override
+  String get whoseTurn => 'Whose turn is it now';
+
+  @override
+  String get savedOffline =>
+      'Saved on this device. It is sent once you are back online.';
+
+  @override
+  String pendingCompletions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count completions waiting to be sent.',
+      one: '1 completion waiting to be sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String completionsRejected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count offline completions could not be saved, because the chores no longer exist.',
+      one:
+          '1 offline completion could not be saved, because the chore no longer exists.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get photoNeedsConnection =>
+      'Photos need a connection. Try again later, or complete it without photos.';
+
+  @override
+  String get connectPhone => 'Connect a phone';
+
+  @override
+  String get connectPhoneBody =>
+      'Scan this code with the camera of the other phone. It opens a page to download the app and connect it to this server.';
+
+  @override
+  String get connectQuestion => 'Connect to this server?';
+
+  @override
+  String connectQuestionBody(String url) {
+    return '$url\n\nOnly continue if you know this server. You will log in there with your household account.';
+  }
+
+  @override
+  String get connect => 'Connect';
+
+  @override
+  String get tooManyAttempts =>
+      'Too many attempts. Wait a minute and try again.';
 }
